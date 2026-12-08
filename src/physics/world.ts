@@ -115,11 +115,17 @@ export class PhysicsWorld {
   /** 次の刻みで視点を測り直すか(操作の記録に残し、再生でも同じ所で測り直す) */
   get viewCut(): boolean { return this.base === null; }
 
-  /** 実時間で進める(描画フレームから呼ぶ)。1フレームの上限は 0.1 秒。 */
-  advance(dt: number, layers: readonly Layer[], beforeStep?: () => void): void {
+  /**
+   * 実時間で進める(描画フレームから呼ぶ)。1フレームの上限は 0.1 秒。
+   * beforeStep には、このフレームの刻みのうち何番目か(0〜1 の割合。最後の刻みで 1)を渡す。
+   * 視点はフレームごとにしか動かないので、刻みへ割り振って入れるのに使う(playback/frame.ts の ViewFeed)
+   */
+  advance(dt: number, layers: readonly Layer[], beforeStep?: (f: number) => void): void {
     if (this.paused) { this.base = null; return; }
     this.acc = Math.min(this.acc + dt, 0.1);
-    while (this.acc >= PHYSICS_DT) { beforeStep?.(); this.step(layers); this.acc -= PHYSICS_DT; }
+    let n = 0;
+    for (let a = this.acc; a >= PHYSICS_DT; a -= PHYSICS_DT) n++;
+    for (let i = 1; i <= n; i++) { beforeStep?.(i / n); this.step(layers); this.acc -= PHYSICS_DT; }
   }
 
   /**

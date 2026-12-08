@@ -6,7 +6,7 @@ import type { RecordSample } from '../../src/physics/recorder';
 import { StageSwing, BASE_EASE, type PlaybackScene } from '../../src/playback/stageSwing';
 import { LoopPlayback, sameView } from '../../src/playback/loopPlayback';
 import type { PlaybackEffect, PlaybackStage } from '../../src/playback/stageApi';
-import { preparePhysics, feedView, advanceSwing } from '../../src/playback/frame';
+import { preparePhysics, feedView, advanceSwing, ViewFeed } from '../../src/playback/frame';
 
 /** Stage の偽物。再生のつなぎが呼んだものを控える(three.js を import しない) */
 function fakeStage() {
@@ -323,5 +323,64 @@ describe('1フレームの物理の組み立て(playback/frame.ts)', () => {
     expect(calls.swing.get(0)).toBeDefined();
     expect(calls.base.length).toBeGreaterThan(0);
     expect(calls.reach.length).toBe(1);
+  });
+});
+
+describe('視点を物理の刻みへ割り振る(ViewFeed)', () => {
+  const cam = (x: number, yaw = 0, zoom = 1): CameraState => ({ fov: 40, yaw, pitch: 0, roll: 0, zoom, target: { x, y: 0, z: 0 } });
+
+  it('advance は刻みの番目を 0〜1 の割合で渡し、最後の刻みで 1 にする', () => {
+    const w = new PhysicsWorld(), doc = createDocument({ bytes: new Uint8Array(), mime: 'image/png', ext: 'png', width: 100, height: 100 }, 'd');
+    const fs: number[] = [];
+    w.advance(3 * PHYSICS_DT + 1e-6, doc.layers, f => fs.push(f));
+    expect(fs).toEqual([1 / 3, 2 / 3, 1]);
+  });
+
+  it('前のフレームの視点から今の視点までをつなぎ、最後の刻みで今の視点になる。視点が飛んだときはつながない', () => {
+    const w = new PhysicsWorld(), feed = new ViewFeed();
+    w.step([]); // 測り直しを済ませる
+    feed.feed(w, cam(0, 0, 1), 1);
+    const mid = feed.feed(w, cam(100, 0.4, 4), 0.5);
+    expect(mid.target.x).toBeCloseTo(50);
+    expect(mid.yaw).toBeCloseTo(0.2);
+    expect(mid.zoom).toBeCloseTo(2); // 拡大率は掛け算でつなぐ
+    expect(w.viewTarget.x).toBeCloseTo(50);
+    expect(feed.feed(w, cam(100, 0.4, 4), 1).target.x).toBe(100);
+    // 角度は短い向きにつなぐ
+    feed.feed(w, cam(0, 3.1), 1);
+    expect(Math.abs(feed.feed(w, cam(0, -3.1), 0.5).yaw)).toBeGreaterThan(3.1);
+    // 視点が飛んだら、飛ぶ前の視点からつながない
+    feed.feed(w, cam(0), 1);
+    w.cutView();
+    expect(feed.feed(w, cam(500), 0.5).target.x).toBe(500);
+  });
+
+  it('フレームの間隔がばらついても(コマが落ちても)、刻みごとに視点を入れたときと同じくらいなめらかに揺れる', () => {
+    const doc = createDocument({ bytes: new Uint8Array(), mime: 'image/png', ext: 'png', width: 1000, height: 1000 }, 'd');
+    doc.layers[0].physics.motion = 'none';
+    const path = (t: number) => 300 * Math.sin(t * 2 * Math.PI * 1.2);
+    /** フレームごとの揺れの2階差分の和(ガタつき) */
+    const run = (mode: 'ideal' | 'feed' | 'raw') => {
+      const w = new PhysicsWorld(), feed = new ViewFeed(), xs: number[] = [];
+      w.unitPx = 500;
+      let t = 0;
+      for (let i = 0; t < 3; i++) {
+        // ときどきコマが落ちる(2フレーム分かかる)
+        const dt = i % 7 === 3 ? 2 / 60 : 1 / 60;
+        t += dt;
+        w.advance(dt, doc.layers, f => {
+          if (mode === 'ideal') feedView(w, cam(path(w.time + PHYSICS_DT)));
+          else if (mode === 'feed') feed.feed(w, cam(path(t)), f);
+          else feedView(w, cam(path(t)));
+        });
+        xs.push(w.displacement(doc.layers[0].id).x * 500);
+      }
+      let j = 0;
+      for (let k = 2; k < xs.length; k++) j += Math.abs(xs[k] - 2 * xs[k - 1] + xs[k - 2]);
+      return j;
+    };
+    const ideal = run('ideal');
+    expect(run('raw')).toBeGreaterThan(ideal * 1.4);
+    expect(run('feed')).toBeLessThan(ideal * 1.1);
   });
 });

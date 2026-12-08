@@ -7,7 +7,7 @@
  *   advanceSwing(物理を進め、刻みごとに LoopPlayback.step か feedView で入力を入れる → 揺れを Stage へ)
  *   → (App だけ: ウェイトの転送) → LoopPlayback.applyRig → Stage.render
  */
-import type { AutoSwing, CameraState, Document, Layer, Vec3 } from '../model/project';
+import { wrapAngle, type AutoSwing, type CameraState, type Document, type Layer, type Vec3 } from '../model/project';
 import type { PhysicsWorld } from '../physics/world';
 import type { StageSwing } from './stageSwing';
 
@@ -33,11 +33,54 @@ export function feedView(world: PhysicsWorld, cam: CameraState, offset?: Vec3): 
 const ZERO: Vec3 = { x: 0, y: 0, z: 0 };
 
 /**
+ * 視点を刻みごとに物理へ入れるとき、1フレームの間の刻みへ、前のフレームの視点から今の視点までを割り振る。
+ * 視点(とマウス・指の動き)は描画フレームごとにしか変わらないので、そのまま入れると、1フレームに何刻みも進むとき
+ * 最初の刻みで一度に動き、残りの刻みでは止まった、階段のような動きになる。フレームの間隔がばらつくと(重い描画で
+ * コマが落ちると)揺れが乱れるので、間をつないでならす。最後の刻みでは今の視点そのものになる。
+ * 視点が飛んだとき(world.viewCut)・前のフレームの視点が無いときは、つながずに今の視点を入れる
+ */
+export class ViewFeed {
+  private prev: { cam: CameraState; offset: Vec3 } | null = null;
+  private readonly cur: CameraState = { fov: 0, yaw: 0, pitch: 0, roll: 0, zoom: 1, target: { x: 0, y: 0, z: 0 } };
+  private readonly off: Vec3 = { x: 0, y: 0, z: 0 };
+
+  /**
+   * f(このフレームの刻みのうち何番目か、0〜1)の時点の視点を物理へ入れ、その視点を返す(返す値は次の呼び出しで書き換わる)。
+   * offset は注視点に足す量(編集アプリの「揺らす」ツールで振った分)
+   */
+  feed(world: PhysicsWorld, cam: CameraState, f: number, offset?: Vec3): CameraState {
+    // 視点が飛んだ(測り直す)ときは、飛ぶ前の視点からつながない
+    if (world.viewCut) this.prev = null;
+    const s = offset ?? ZERO, p = f >= 1 ? null : this.prev, c = this.cur, o = this.off;
+    if (p) {
+      const a = p.cam, lerp = (x: number, y: number) => x + (y - x) * f;
+      c.fov = cam.fov;
+      c.yaw = a.yaw + wrapAngle(cam.yaw - a.yaw) * f;
+      c.pitch = lerp(a.pitch, cam.pitch);
+      c.roll = wrapAngle(a.roll + wrapAngle(cam.roll - a.roll) * f);
+      c.zoom = a.zoom * Math.pow(cam.zoom / a.zoom, f);
+      c.target.x = lerp(a.target.x, cam.target.x); c.target.y = lerp(a.target.y, cam.target.y); c.target.z = lerp(a.target.z, cam.target.z);
+      o.x = lerp(p.offset.x, s.x); o.y = lerp(p.offset.y, s.y); o.z = lerp(p.offset.z, s.z);
+    } else {
+      c.fov = cam.fov; c.yaw = cam.yaw; c.pitch = cam.pitch; c.roll = cam.roll; c.zoom = cam.zoom; c.target.x = cam.target.x; c.target.y = cam.target.y; c.target.z = cam.target.z;
+      o.x = s.x; o.y = s.y; o.z = s.z;
+    }
+    feedView(world, c, o);
+    // このフレームの最後の刻みで、次のフレームのつなぎの元にする
+    if (f >= 1) this.prev = { cam: { ...cam, target: { ...cam.target } }, offset: { ...s } };
+    return c;
+  }
+
+  /** つなぎの元を捨てる(ループ再生で、視点の代わりに記録を入れた刻みのあと) */
+  reset(): void { this.prev = null; }
+}
+
+/**
  * 物理を dt 秒進め、揺れを Stage へ当てる(画像全体のずれもならして入れる)。
- * beforeStep は刻みごとの入力(ループ再生中は LoopPlayback.step、そうでなければ feedView など)。
+ * beforeStep は刻みごとの入力(ループ再生中は LoopPlayback.step、そうでなければ ViewFeed.feed など)。引数はこのフレームの刻みのうち何番目か(0〜1)
  * 自動揺らしの設定は、毎フレーム今のプロジェクトのものを物理へ渡す(切り替え・お気に入りの適用をすぐ効かせる)
  */
-export function advanceSwing(dt: number, world: PhysicsWorld, swing: StageSwing, autoSwing: AutoSwing, doc: Document, beforeStep: () => void): void {
+export function advanceSwing(dt: number, world: PhysicsWorld, swing: StageSwing, autoSwing: AutoSwing, doc: Document, beforeStep: (f: number) => void): void {
   world.autoSwing = autoSwing;
   world.advance(dt, doc.layers, beforeStep);
   swing.applySwing(world, doc);
