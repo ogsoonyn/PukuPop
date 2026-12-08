@@ -346,9 +346,20 @@ describe('視点を物理の刻みへ割り振る(ViewFeed)', () => {
     expect(mid.zoom).toBeCloseTo(2); // 拡大率は掛け算でつなぐ
     expect(w.viewTarget.x).toBeCloseTo(50);
     expect(feed.feed(w, cam(100, 0.4, 4), 1).target.x).toBe(100);
-    // 角度は短い向きにつなぐ
-    feed.feed(w, cam(0, 3.1), 1);
-    expect(Math.abs(feed.feed(w, cam(0, -3.1), 0.5).yaw)).toBeGreaterThan(3.1);
+    // 向き(yaw)は回した分のままつなぐ(1フレームで半周を超えて回しても逆回りにしない)
+    feed.feed(w, cam(0, 0), 1);
+    expect(feed.feed(w, cam(0, 4), 0.5).yaw).toBeCloseTo(2);
+    // 傾き(roll)は -π〜π に丸めた量なので、短い向きにつなぐ
+    feed.feed(w, { ...cam(0), roll: 3.1 }, 1);
+    expect(Math.abs(feed.feed(w, { ...cam(0), roll: -3.1 }, 0.5).roll)).toBeGreaterThan(3.1);
+    // 「揺らす」で振った分もつなぐ
+    feed.feed(w, cam(0), 1, { x: 0, y: 0, z: 0 });
+    feed.feed(w, cam(0), 0.5, { x: 40, y: 0, z: 0 });
+    expect(w.viewTarget.x).toBeCloseTo(20);
+    feed.feed(w, cam(0), 1, { x: 40, y: 0, z: 0 });
+    // ループ再生のあと(reset)は、前の視点からつながない
+    feed.reset();
+    expect(feed.feed(w, cam(300), 0.5).target.x).toBe(300);
     // 視点が飛んだら、飛ぶ前の視点からつながない
     feed.feed(w, cam(0), 1);
     w.cutView();

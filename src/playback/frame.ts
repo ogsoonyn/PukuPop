@@ -4,7 +4,7 @@
  * 今までどおりの順番で差し込む。1フレームを丸ごと1つの関数にすると App の都合がここへ漏れるので、小さい単位にとどめている。
  *
  * 1フレームの並び(App.frame と Player で同じ):
- *   advanceSwing(物理を進め、刻みごとに LoopPlayback.step か feedView で入力を入れる → 揺れを Stage へ)
+ *   advanceSwing(物理を進め、刻みごとに LoopPlayback.step か ViewFeed.feed で入力を入れる → 揺れを Stage へ)
  *   → (App だけ: ウェイトの転送) → LoopPlayback.applyRig → Stage.render
  */
 import { wrapAngle, type AutoSwing, type CameraState, type Document, type Layer, type Vec3 } from '../model/project';
@@ -55,7 +55,8 @@ export class ViewFeed {
     if (p) {
       const a = p.cam, lerp = (x: number, y: number) => x + (y - x) * f;
       c.fov = cam.fov;
-      c.yaw = a.yaw + wrapAngle(cam.yaw - a.yaw) * f;
+      // 向き(yaw)は回した分を足し続ける量なのでそのままつなぎ、傾き(roll)は -π〜π に丸めた量なので短い向きにつなぐ
+      c.yaw = lerp(a.yaw, cam.yaw);
       c.pitch = lerp(a.pitch, cam.pitch);
       c.roll = wrapAngle(a.roll + wrapAngle(cam.roll - a.roll) * f);
       c.zoom = a.zoom * Math.pow(cam.zoom / a.zoom, f);
