@@ -1,10 +1,14 @@
 /**
- * 頂点シェーダがウェイトマップ(テクスチャ配列)を読み、各レイヤーのずれ d_i を一覧の下から順に重ねて持ち上げる。
- *   d_i = w_i (p_i ẑ + s_i) + w_i r_i (x_xy - c_i)
- * r_i は塗った範囲の広がり(ためて膨らむ など、physics/motion.ts の SPREAD_MOTIONS)、c_i はそのレイヤーのウェイトの重心。広がりは画像の面内だけに効く。
- * 重ね方(uBlend): 0 = 加算(下までのずれ D に d_i を足す)、1 = 最大(D と d_i の高さ z を比べ、高い方のずれを使う)。
- * 最大は高さの差が小さい所で2つをなめらかに混ぜる。境目で揺れの向きが急に変わってメッシュが折れないようにするため。
- * 塗っていない所(w_i = 0)は下のずれをそのまま残す。
+ * 頂点シェーダがウェイトマップ(テクスチャ配列)を読み、各レイヤーで一覧の下から順に持ち上げてから揺らす。
+ * 持ち上げ(高さ)と揺れは分けて重ねる。
+ *   高さ:  h_i = w_i p_i。重ね方(uBlend): 0 = 加算(下までの高さ H に h_i を足す)、1 = 最大(H と h_i の高い方を使う)。
+ *          最大は高さの差が小さい所で2つをなめらかに混ぜる。境目でメッシュが折れないようにするため。
+ *   揺れ:  e_i = s_i + r_i (x_xy - c_i)。r_i は塗った範囲の広がり(ためて膨らむ など、physics/motion.ts の SPREAD_MOTIONS)、
+ *          c_i はそのレイヤーのウェイトの重心。揺れているレイヤー(uSwingOn)のウェイトで平均する: Σ w_i e_i / max(1, Σ w_i)。
+ *          重ねた所で揺れが足し算になって何倍にも揺れ、縁との間がねじれるのを防ぐ。1枚だけの所(Σ w_i ≤ 1)は w_i e_i のまま。
+ *          揺れを切ったレイヤー・隠したレイヤーは数えない(加算では、下のレイヤーの揺れにそのまま乗る)。最大で上のレイヤーが勝つ所は、
+ *          下の揺れも高さと同じ割合で置き換える(勝ったのが揺れを切ったレイヤーなら、そこは揺れない。前と同じ)。
+ * 塗っていない所(w_i = 0)は下の高さと揺れをそのまま残す。
  * ウェイトマップは行 0 が画像の上端なので、v を反転して読む。
  */
 export const MAX_LAYERS = 8;
@@ -21,6 +25,7 @@ const makeVertexShader = (fx: boolean) => /* glsl */ `
   uniform float uPop[${MAX_LAYERS}];
   uniform int uBlend[${MAX_LAYERS}];
   uniform vec3 uSwing[${MAX_LAYERS}];
+  uniform float uSwingOn[${MAX_LAYERS}];
   uniform float uSpread[${MAX_LAYERS}];
   uniform vec2 uCenter[${MAX_LAYERS}];
   uniform float uFlat;
@@ -31,21 +36,23 @@ const makeVertexShader = (fx: boolean) => /* glsl */ `
     vUv = uv;
     vP = position.xy;
     vec2 wuv = vec2(uv.x, 1.0 - uv.y);
-    vec3 p = position;
+    // h: 下までの高さ、sw: 揺れの重み付きの和、sn: 揺れの重みの和
+    float h = 0.0, sn = 0.0;
+    vec3 sw = vec3(0.0);
     for (int i = 0; i < ${MAX_LAYERS}; i++) {
       if (i >= uLayerCount) break;
       float w = textureLod(uW, vec3(wuv, float(i)), 0.0).r;
-      vec3 d = w * (vec3(0.0, 0.0, uPop[i]) + uSwing[i]);
-      d.xy += w * uSpread[i] * (position.xy - uCenter[i]);
+      float hi = w * uPop[i], wi = w * uSwingOn[i];
+      vec3 e = uSwing[i] + vec3(uSpread[i] * (position.xy - uCenter[i]), 0.0);
       if (uBlend[i] == 1) {
-        vec3 below = p - position;
-        float soft = max(0.08 * max(abs(d.z), abs(below.z)), 0.5);
-        float t = smoothstep(-soft, soft, d.z - below.z) * smoothstep(0.0, 0.02, w);
-        p = position + mix(below, d, t);
+        float soft = max(0.08 * max(abs(hi), abs(h)), 0.5);
+        float t = smoothstep(-soft, soft, hi - h) * smoothstep(0.0, 0.02, w);
+        h = mix(h, hi, t); sw = mix(sw, wi * e, t); sn = mix(sn, wi, t);
       } else {
-        p += d;
+        h += hi; sw += wi * e; sn += wi;
       }
     }
+    vec3 p = position + vec3(0.0, 0.0, h) + sw / max(1.0, sn);
     ${fx ? `
     float fw = textureLod(uW, vec3(wuv, float(uFxLayer)), 0.0).r;
     vFw = fw;

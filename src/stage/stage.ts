@@ -139,6 +139,7 @@ export class Stage {
       uPop: { value: new Array(MAX_LAYERS).fill(0) },
       uBlend: { value: new Array(MAX_LAYERS).fill(0) },
       uSwing: { value: Array.from({ length: MAX_LAYERS }, () => new THREE.Vector3()) },
+      uSwingOn: { value: new Array(MAX_LAYERS).fill(0) },
       uSpread: { value: new Array(MAX_LAYERS).fill(0) },
       uCenter: { value: Array.from({ length: MAX_LAYERS }, () => new THREE.Vector2()) },
       uShow: { value: new Array(MAX_LAYERS).fill(0) }, uColor: { value: LAYER_COLORS.map(rgbVector) }, uOverlay: { value: 1 }, uGrid: { value: 0 },
@@ -356,7 +357,7 @@ export class Stage {
     const mat = new THREE.ShaderMaterial({
       uniforms: {
         // 画像・ウェイト・ポップ量・重ね方・ポップ一時OFF・不透明度は本体と同じものを指す
-        uMap: u.uMap, uW: u.uW, uLayerCount: u.uLayerCount, uPop: u.uPop, uBlend: u.uBlend, uFlat: u.uFlat, uOpacity: u.uOpacity,
+        uMap: u.uMap, uW: u.uW, uLayerCount: u.uLayerCount, uPop: u.uPop, uBlend: u.uBlend, uSwingOn: u.uSwingOn, uFlat: u.uFlat, uOpacity: u.uOpacity,
         uSwing: { value: Array.from({ length: MAX_LAYERS }, () => new THREE.Vector3()) },
         uSpread: { value: new Array(MAX_LAYERS).fill(0) },
         uCenter: { value: Array.from({ length: MAX_LAYERS }, () => new THREE.Vector2()) },
@@ -402,6 +403,8 @@ export class Stage {
   setSwing(index: number, s: Vec3, visible: boolean): void {
     const v = (this.uniforms.uSwing.value as THREE.Vector3[])[index];
     if (visible) v.set(s.x, s.y, s.z); else v.set(0, 0, 0);
+    // 重なった所の揺れの平均に数えるか(shaders.ts)。揺れを切ったレイヤー・隠したレイヤーは数えない
+    (this.uniforms.uSwingOn.value as number[])[index] = visible ? 1 : 0;
   }
 
   /**

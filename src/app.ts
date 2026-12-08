@@ -15,7 +15,7 @@ import { captureFavorite, favoriteChanges, nextFavoriteName, applyView, FAVORITE
 import { Stage, type ViewOptions } from './stage/stage';
 import { StageSwing, type BaseState } from './playback/stageSwing';
 import { LoopPlayback } from './playback/loopPlayback';
-import { preparePhysics, feedView, advanceSwing } from './playback/frame';
+import { preparePhysics, ViewFeed, advanceSwing } from './playback/frame';
 import { TakeRecording, type TakeState } from './app/recording';
 import { KeyframeEditor } from './app/keyframes';
 import { BlurPreview } from './app/blurPreview';
@@ -1320,12 +1320,13 @@ export class App extends Emitter<AppEvents> {
   /** 物理に渡すレイヤーの重心(正規化座標)。回転で揺れる大きさを決める(playback/stageSwing.ts) */
   get centerOf(): (l: Layer) => { x: number; y: number } { return this.swing.centerOf; }
 
-  private recordStep = (): void => {
+  private recordStep = (f: number): void => {
     // ループ再生中は、記録どおりに物理へ入れる(playback/loopPlayback.ts)
-    if (this.playback.step()) return;
-    const w = this.world, c = this.project.camera;
-    // 平行移動・回転・ズームでも、「揺らす」で振っても揺らす(playback/frame.ts。Player と共通)
-    feedView(w, c, this.shake);
+    if (this.playback.step()) { this.viewFeed.reset(); return; }
+    const w = this.world;
+    // 平行移動・回転・ズームでも、「揺らす」で振っても揺らす(playback/frame.ts。Player と共通)。
+    // フレームの間の刻みには、前のフレームの視点からつないだ視点を入れ、記録にもその視点を残す
+    const c = this.viewFeed.feed(w, this.project.camera, f, this.shake);
     this.recorder.record({
       viewCut: w.viewCut,
       viewTarget: { ...w.viewTarget },
@@ -1423,6 +1424,8 @@ export class App extends Emitter<AppEvents> {
   }
 
   private prev = 0;
+  /** 視点を物理の刻みへ割り振る(playback/frame.ts) */
+  private readonly viewFeed = new ViewFeed();
   private frames = 0;
   private fpsTime = 0;
 
