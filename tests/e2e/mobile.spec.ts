@@ -221,7 +221,7 @@ test('上のメニューから設定を開ける。シートの一番上に出�
   let v = await shown();
   expect(v[0]).toBe('toggleOverlay');
   expect(sepsOk(v)).toBe(true);
-  for (const id of ['toggleAutoSwing', 'toggleKeyPlay', 'toggleKeyPath', 'toggleKeyGhost', 'addFavorite']) await list.locator(`input[data-nav=${id}]`).uncheck();
+  for (const id of ['toggleAutoSwing', 'toggleKeyPlay', 'toggleRecording', 'toggleKeyPath', 'toggleKeyGhost', 'addFavorite']) await list.locator(`input[data-nav=${id}]`).uncheck();
   v = await shown();
   expect(v.at(-1)).toBe('resetRotation');
   expect(sepsOk(v)).toBe(true);
@@ -547,6 +547,22 @@ test("シートのタブは PC の右パネルと同じ分け方で、下のバ�
   // 下のバー
   await expect(page.locator("#mTools [data-mtool=grab] svg")).toHaveCount(1);
   await expect(page.locator("#mTools [data-mtool=grab] span")).toHaveText("つかむ");
+});
+
+test('シートの一番上の「記録」で操作の記録を始め・止められる', async ({ page }) => {
+  await boot(page);
+  const rec = page.locator('#mNav [data-cmd=toggleRecording]');
+  await expect(rec).toBeVisible();
+  await expect(rec.locator('.nav-label')).toHaveText('記録');
+  await rec.click();
+  expect(await page.evaluate(() => (window as any).popstage.takeState)).toBe('recording');
+  await expect(rec.locator('.nav-label')).toHaveText('記録停止');
+  await expect(rec).toHaveAttribute('aria-label', '操作の記録を止める');
+  await page.evaluate(() => { const a = (window as any).popstage; a.world.grab = { x: 0.2, y: 0, z: 0 }; for (let i = 0; i < 60; i++) a.frame(1 / 60); a.world.grab = null; for (let i = 0; i < 30; i++) a.frame(1 / 60); });
+  await rec.click();
+  expect(await page.evaluate(() => { const a = (window as any).popstage; return [a.takeState, !!a.project.take]; })).toEqual(['idle', true]);
+  await expect(rec.locator('.nav-label')).toHaveText('記録');
+  await expect(rec).toHaveAttribute('aria-label', '操作の記録を始める');
 });
 
 test('全体ぼかしのプレビュー中は、2本指タップで元に戻さない', async ({ page }) => {
