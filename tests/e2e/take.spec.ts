@@ -131,6 +131,14 @@ test('操作の記録: 左のツールバーの「記録」でも始め・止め
   await rec.click();
   expect(await app(page, a => a.takeState)).toBe('idle');
   await expect(rec.locator('.nav-label')).toHaveText('記録');
+  // R キーや右パネルのボタンで始め・止めても、ツールバーのボタンが変わる
+  await page.locator('#view').focus();
+  await page.keyboard.press('r');
+  await expect(rec).toHaveAttribute('data-recording', 'true');
+  await page.locator('#pTabs [data-ptab=anim]').click();
+  await page.locator('#takeRec').click();
+  await expect(rec).toHaveAttribute('data-recording', 'false');
+  await expect(rec.locator('.nav-label')).toHaveText('記録');
 });
 
 test('操作の記録: .pukupop に保存して開き直すと戻る。別のファイルを開くと再生は止まる', async ({ page }) => {

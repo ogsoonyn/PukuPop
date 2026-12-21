@@ -108,7 +108,7 @@ test('シートの一番上に左のツールバーの操作が横に並び、�
   // 左のツールバーの、その場で効く操作(ツールと3面図は出さない。既定で隠すものは PC と同じく隠す)
   const nav = page.locator('#mNav');
   await expect(nav).toBeVisible();
-  for (const cmd of ['recent', 'smoothAll', 'toggleOverlay', 'resetView', 'toggleAutoSwing', 'toggleKeyPlay', 'addFavorite']) await expect(nav.locator(`[data-cmd=${cmd}]`)).toBeVisible();
+  for (const cmd of ['recent', 'smoothAll', 'toggleOverlay', 'resetView', 'toggleAutoSwing', 'toggleKeyPlay', 'toggleRecording', 'addFavorite']) await expect(nav.locator(`[data-cmd=${cmd}]`)).toBeVisible();
   for (const cmd of ['open', 'save', 'export']) await expect(nav.locator(`[data-cmd=${cmd}]`)).toBeHidden();
   await expect(nav.locator('[data-cmd=toggleMulti]')).toHaveCount(0);
   await expect(nav.locator('[data-tool]')).toHaveCount(0);
