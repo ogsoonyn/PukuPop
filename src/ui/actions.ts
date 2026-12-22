@@ -274,6 +274,8 @@ const NAV_ACTIONS: readonly NavGroup[] = [
       { cmd: 'toggleAutoSwing', icon: 'autoSwing', text: '自動揺れ', check: 'autoSwing', name: '自動で揺らす' },
       // 再生中は「停止」に変わる(下の refresh)
       { cmd: 'toggleKeyPlay', icon: 'play', text: '再生', name: 'アニメーションを再生' },
+      // 記録中は「記録停止」に変わる(下の refresh)。指で揺らしながら記録を始め・止められるよう、スマホのシートの一番上にも出す
+      { cmd: 'toggleRecording', icon: 'record', text: '記録', name: '操作の記録' },
       { cmd: 'toggleKeyPath', icon: 'keyPath', text: '経路', check: 'keyPath', name: 'キーフレームの経路' },
       { cmd: 'toggleKeyGhost', icon: 'keyGhost', text: 'ゴースト', check: 'keyGhost', name: 'キーフレームのゴースト' },
       // 揺らしながら試している最中に、いい動きをすぐ残せるように
@@ -552,6 +554,7 @@ export function bindActions(app: App, deps: ActionDeps): void {
   // ツールオプションの欄の右端と、右上のバーのボタンの絵(再生の絵は下の refresh が入れる)
   for (const b of document.querySelectorAll<HTMLElement>(':is(#quickActs, #viewBar) [data-icon]')) b.querySelector('svg')!.innerHTML = ICONS[b.dataset.icon as IconName];
   const keyPlayButtons = [...document.querySelectorAll<HTMLElement>(`:is(${navs}) :is([data-cmd=toggleKeyPlay], [data-cmd=toggleAnimation])`)];
+  const recButtons = [...document.querySelectorAll<HTMLElement>(`:is(${navs}) [data-cmd=toggleRecording]`)];
   const overlayBadges = [...document.querySelectorAll<HTMLElement>(`:is(${navs}) [data-pressed=overlay] .nav-badge`)];
   /** 'status' でも呼ぶ(0.5 秒ごと)ので、変わったときだけ書く */
   const setText = (el: Element, text: string) => { if (el.textContent !== text) el.textContent = text; };
@@ -596,6 +599,15 @@ export function bindActions(app: App, deps: ActionDeps): void {
       const l = b.querySelector('.nav-label'); // スマホの上のバーのボタンはアイコンだけ
       if (l) l.textContent = playing ? '停止' : '再生';
       b.setAttribute('aria-label', playing ? '再生を止める' : 'アニメーションを再生');
+    }
+    // 操作の記録のボタンは、記録中は止めるボタンにする(赤くする。style.css)
+    const recording = app.takeState === 'recording';
+    for (const b of recButtons) {
+      if (b.dataset.recording === String(recording)) continue;
+      b.dataset.recording = String(recording);
+      b.querySelector('svg')!.innerHTML = ICONS[recording ? 'stop' : 'record'];
+      setText(b.querySelector('.nav-label')!, recording ? '記録停止' : '記録');
+      b.setAttribute('aria-label', recording ? '操作の記録を止める' : '操作の記録を始める');
     }
     for (const el of pressables) {
       const v = String(on[el.dataset.pressed as ViewCheck]);
