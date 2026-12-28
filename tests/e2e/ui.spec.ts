@@ -649,8 +649,8 @@ test('右パネルのタブは効く範囲で分ける。説明は「?」で開�
   await expect(page.locator('#toolNav > .tool')).toHaveCount(8);
   await expect(page.locator('#toolNav .tool svg')).toHaveCount(8);
   const acts = page.locator('#toolNav [role=group] .nav-act');
-  await expect(acts).toHaveCount(22); // 開く・保存・書き出し・ポップOFF・揺れ停止は既定では隠しているが、DOM にはある
-  await expect(page.locator('#toolNav [role=group] .nav-act svg')).toHaveCount(22);
+  await expect(acts).toHaveCount(23); // 開く・保存・書き出し・ポップOFF・揺れ停止は既定では隠しているが、DOM にはある
+  await expect(page.locator('#toolNav [role=group] .nav-act svg')).toHaveCount(23);
   await expect(page.locator('#toolNav [role=group] .tool')).toHaveCount(0);
   // ツールをいちばん上に置き、まとまりは上のメニューと同じ順に並べる
   await expect(page.locator('#toolNav > *').first()).toHaveAttribute('data-tool', 'brush');
@@ -1068,7 +1068,7 @@ test('ツールオプションの欄の右端の自動揺れは、左のツー�
   const app = <T>(fn: (a: any) => T): Promise<T> => page.evaluate(`(${fn.toString()})(window.popstage)`);
   const quick = page.locator('#quickActs [data-cmd=toggleAutoSwing]'), side = page.locator('#toolNav [data-cmd=toggleAutoSwing]');
   // UIを隠す・設定の左に並ぶ
-  expect(await page.locator('#quickActs [data-cmd]').evaluateAll(els => els.map(e => (e as HTMLElement).dataset.cmd))).toEqual(['toggleKeyPlay', 'toggleAutoSwing', 'toggleUi', 'settings']);
+  expect(await page.locator('#quickActs [data-cmd]').evaluateAll(els => els.map(e => (e as HTMLElement).dataset.cmd))).toEqual(['setSimple', 'setPro', 'toggleKeyPlay', 'toggleAutoSwing', 'toggleUi', 'settings']);
   await expect(quick).toHaveAccessibleName('自動で揺らす');
   const on = await app(a => a.project.autoSwing.enabled);
   await expect(quick).toHaveAttribute('aria-pressed', String(on));

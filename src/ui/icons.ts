@@ -56,6 +56,20 @@ export const ICONS = {
   // 膨らませるパネルをたたむ・広げる
   panelShrink: '<path d="M4 14h6v6"/><path d="M20 10h-6V4"/><path d="m14 10 7-7"/><path d="m3 21 7-7"/>',
   panelExpand: '<path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/>',
+  // シンプル表示(ui/simpleMode.ts): 写真を開く・メニュー・塗った所の表示・自動揺れの止める/揺らす
+  photo: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4-4L5 21"/>',
+  more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
+  eyeOff: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><path d="m4 4 16 16"/>',
+  halt: '<rect x="6.5" y="5" width="3.5" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="3.5" height="14" rx="1" fill="currentColor"/>',
+  go: '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>',
+  // シンプル表示の右パネルのスライダーの両端(低い・高い、弱い・強い、遅い・速い)
+  lowDome: '<path d="M3 18h18"/><path d="M7 18a5 3 0 0 1 10 0"/>',
+  highDome: '<path d="M2 20h20"/><path d="M4 20a8 11 0 0 1 16 0"/>',
+  waveSmall: '<path d="M2 12c2.5-2 4.5 2 7 0s4.5 2 7 0 4.5-2 6 0"/>',
+  waveBig: '<path d="M2 12c2.5-8 4.5 8 7 0s4.5 8 7 0 4.5-8 6 0"/>',
+  waveSlow: '<path d="M2 12c5-7 9 7 14 0s5-2 6-1"/>',
+  waveFast: '<path d="M2 12c1.3-5 2.7 5 4 0s2.7 5 4 0 2.7 5 4 0 2.7 5 4 0 2.7 5 4 0"/>',
 } as const;
 
 export type IconName = keyof typeof ICONS;

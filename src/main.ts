@@ -35,6 +35,7 @@ import { prefs, persistControls } from './storage/prefs';
 import { bindErrorReport, reportError } from './ui/errorReport';
 import { isImageFile, isImageMime, isProjectFile, pastedImageFile } from './ui/imageio';
 import { bindEmbed } from './ui/embedSession';
+import { bindSimpleMode } from './ui/simpleMode';
 
 // 画面の要素をまとめて取る(index.html と ui/ids.ts の一覧が合わなければ、ここで止まる)
 initUI();
@@ -109,7 +110,21 @@ persistControls('brush', [ui.brushSize, ui.brushStrength, ui.brushHardness, ui.b
   // 塗るツールのために自動で入れたまま閉じた重ね表示は、起動したときは切っておく(ツールは移動で始まるため)
   if (app.view.overlay && app.autoOverlay && app.autoOverlayOff && saved.overlayAuto === true) { app.view.overlay = false; app.view.overlayAll = false; }
   app.syncView();
-  app.on('view', () => { const v = app.view; prefs.set('view', { overlay: v.overlay, overlayAll: v.overlayAll, grid: v.grid, fade: v.fade, multi: v.multi, autoOverlay: app.autoOverlay, autoOverlayOff: app.autoOverlayOff, overlayAuto: app.overlayAutoShown }); });
+  // シンプル表示の間は、Pro 表示の切り替えを取っておいた値を覚える(シンプル表示で切ったものを覚えない)
+  app.on('view', () => { const v = app.proViewState; prefs.set('view', { overlay: v.overlay, overlayAll: v.overlayAll, grid: v.grid, fade: v.fade, multi: v.multi, autoOverlay: app.autoOverlay, autoOverlayOff: app.autoOverlayOff, overlayAuto: v.overlayAutoShown }); });
+}
+// シンプル表示とPro表示(ui/simpleMode.ts)。既定はシンプル。E2E は ?simple を付けたときだけシンプルで始める(前からのテストは Pro の画面を使う)。
+// 埋め込みモードではいつも Pro(App.setSimpleUi が断る)。塗った所の表示(目の絵)の入・切も覚える
+{
+  const saved = prefs.get<string>('uiMode');
+  const mode = e2e ? (params.has('simple') ? 'simple' : 'pro') : saved === 'pro' ? 'pro' : 'simple';
+  if (prefs.get<boolean>('simpleOverlay') === false) app.simpleOverlay = false;
+  app.setSimpleUi(mode === 'simple');
+  app.on('view', () => {
+    if (embed || e2e) return;
+    prefs.set('uiMode', app.simpleUi ? 'simple' : 'pro');
+    prefs.set('simpleOverlay', app.simpleOverlay);
+  });
 }
 // ツールは前回のものを戻さず、いつも移動のツールで始める(App.tool の初期値)
 // 背景・自動揺らし・画角は、変えたら「新しい画像を開いたときの既定」として覚える。透過にしても背景色は残す(bgColor)
@@ -172,7 +187,9 @@ bindMemoryStatus(app);
 // 左のツールバーを作ったあとに、隠すボタンを映す
 const settingsDialog = bindSettingsDialog();
 // スマホの配置。右パネルなどの部品を移すので、ほかの部品を結び付けたあとに呼ぶ
-bindMobileLayout(app);
+const mobile = bindMobileLayout(app);
+// シンプル表示。ツールボタンの名前を入れ替えるので、スマホの下のバーを作ったあとに呼ぶ
+bindSimpleMode(app, { showSwing: () => { if (mobile.active) mobile.showSwing(); else selectPanelTab('layer'); } });
 // 指で触ったスライダーは、横に引いたときだけ動かす(縦はスクロール。スマホの配置ではいつも)
 bindTouchSliders(() => document.documentElement.classList.contains('mobile'));
 
@@ -258,6 +275,8 @@ async function boot(): Promise<void> {
   // 埋め込みモードは、サンプル・自動保存からの復元の代わりに、クエリで受け取ったファイルを開く
   if (embedSession) { await embedSession.open(); if (e2e) app.setPaused(true); return; }
   if (checkRestore && await restoreAutosaves()) return;
+  // シンプル表示では、画像の無い画面に「写真を開く」「サンプル」を大きく出す(ui/simpleMode.ts)。サンプルは押したときに開く
+  if (app.simpleUi) { if (e2e) app.setPaused(true); return; }
   await app.loadSample();
   if (e2e) app.setPaused(true);
 }
