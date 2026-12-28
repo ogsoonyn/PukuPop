@@ -205,6 +205,10 @@ function defineActions(app: App, d: ActionDeps) {
       run: () => app.addFavorite(), enabled: () => app.canEditFavorites && app.project.favorites.length < LIMITS.favorites,
     },
     // ヘルプ・その他
+    // シンプル表示とPro表示(画面だけの切り替え。ui/simpleMode.ts)
+    setSimple: { label: 'シンプル表示', desc: '写真を開いて塗って揺らすのに要る物だけを出す', run: () => app.setSimpleUi(true), duringPreview: true, noEmbed: true },
+    setPro: { label: 'Pro 表示', desc: 'すべての機能を出す', run: () => app.setSimpleUi(false), duringPreview: true, noEmbed: true },
+    toggleSimpleOverlay: { label: '塗った所を表示', run: () => app.setSimpleOverlay(!app.simpleOverlay), duringPreview: true, hidden: true },
     settings: { label: '設定', desc: 'ツール全体の設定(筆圧・左のツールバーに出すボタンなど)', run: d.openSettings, duringPreview: true },
     help: { label: '操作方法', run: () => ui.helpDialog.showModal(), duringPreview: true },
     about: {
@@ -226,7 +230,7 @@ function updatedText(): string {
 }
 
 /** 切り替えの入・切(メニューの data-check と、左のツールバーの aria-pressed に映す)。transparent と autoSwing はファイルに入る設定 */
-type ViewCheck = 'overlay' | 'grid' | 'fade' | 'flat' | 'multi' | 'pause' | 'transparent' | 'panel' | 'keyPath' | 'keyGhost' | 'autoSwing';
+type ViewCheck = 'overlay' | 'grid' | 'fade' | 'flat' | 'multi' | 'pause' | 'transparent' | 'panel' | 'keyPath' | 'keyGhost' | 'autoSwing' | 'simple' | 'pro' | 'simpleOverlay';
 
 /**
  * 左のツールバーの、その場で効く操作のまとまり(よく使うものを、いちばん押しやすい所にも置く)。
@@ -381,7 +385,7 @@ export function bindActions(app: App, deps: ActionDeps): void {
 
   /* ---------- 左のツールバーを作る(ツール → 区切り → その場で効く操作のまとまり) ---------- */
   const navItems: Node[] = [];
-  const divider = () => Object.assign(document.createElement('div'), { className: 'divider my-0' });
+  const divider = (after: number) => { const d = Object.assign(document.createElement('div'), { className: 'divider my-0' }); d.dataset.after = String(after); return d; };
   /** アイコン・名前・キーの3段のボタン */
   const navButton = (className: string, ico: IconName, label: string, key = '') => {
     const b = document.createElement('button');
@@ -413,18 +417,21 @@ export function bindActions(app: App, deps: ActionDeps): void {
     }
     return box;
   };
-  for (const group of TOOL_GROUPS) {
+  TOOL_GROUPS.forEach((group, gi) => {
     for (const t of group) {
       const b = navButton(TOOL_BTN, t.id, t.label, t.key);
       b.dataset.tool = t.id;
       b.dataset.nav = t.id;
+      // シンプル表示では名前を替える(ui/simpleMode.ts)
+      b.dataset.labelPro = t.label;
+      b.dataset.labelSimple = t.simpleLabel ?? t.label;
       b.title = tooltip(table[`tool.${t.id}`], t.keyNote);
       b.setAttribute('aria-keyshortcuts', t.key);
       b.addEventListener('click', () => run(`tool.${t.id}`));
       navItems.push(b);
     }
-    navItems.push(divider());
-  }
+    navItems.push(divider(gi));
+  });
   for (const g of NAV_ACTIONS) navItems.push(actionGroup(g));
   ui.toolNav.replaceChildren(...navItems);
 
@@ -549,7 +556,8 @@ export function bindActions(app: App, deps: ActionDeps): void {
   for (const el of blockedNotes) if (!table[el.dataset.blocked!]?.blocked) throw new Error(`コマンド「${el.dataset.blocked}」に使えない理由がありません`);
   // 左のツールバーと、スマホのシートの一番上・上のバーと、PC のツールオプションの欄の右端(同じボタンを作っている)
   // UIを隠している間の右上のバー(#viewBar)も同じ作り
-  const navs = '#toolNav, #mNav, #mTop, #quickActs, #viewBar';
+  // シンプル表示の「塗った所」(#simpleEye)はツールオプションの欄に、表示の切り替え(#uiMode)は欄の右端に置く
+  const navs = '#toolNav, #mNav, #mTop, #quickActs, #viewBar, #simpleEye, #uiMode';
   const pressables = [...document.querySelectorAll<HTMLElement>(`:is(${navs}) [data-pressed]`)];
   // ツールオプションの欄の右端と、右上のバーのボタンの絵(再生の絵は下の refresh が入れる)
   for (const b of document.querySelectorAll<HTMLElement>(':is(#quickActs, #viewBar) [data-icon]')) b.querySelector('svg')!.innerHTML = ICONS[b.dataset.icon as IconName];
@@ -579,7 +587,7 @@ export function bindActions(app: App, deps: ActionDeps): void {
     const on: Record<ViewCheck, boolean> = {
       overlay: app.view.overlay, grid: app.view.grid, fade: app.view.fade, flat: app.view.flat, multi: app.view.multi, pause: app.paused,
       transparent: app.project.background === null, panel: !app.panelClosed, keyPath: app.keyOverlay.path, keyGhost: app.keyOverlay.ghost,
-      autoSwing: app.project.autoSwing.enabled,
+      autoSwing: app.project.autoSwing.enabled, simple: app.simpleUi, pro: !app.simpleUi, simpleOverlay: app.simpleOverlay,
     };
     // 重ね表示は3つの状態なので、左のツールバーには全レイヤーのときだけ印を付ける(メニューには状態を出さない。幅が変わるため)
     const mode = app.overlayMode;

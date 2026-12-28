@@ -11,6 +11,8 @@ export interface ToolDef {
   key: string;
   /** ボタンの名前 */
   label: string;
+  /** シンプル表示でのボタンの名前(違うときだけ。シンプル表示に出すのは app.ts の SIMPLE_TOOLS) */
+  simpleLabel?: string;
   /** ツールチップでの名前(ボタンの名前と違うときだけ) */
   name?: string;
   /** ツールチップでキーの後ろに足す補足 */
@@ -24,8 +26,8 @@ export interface ToolDef {
 /** 左のツールバーの並び。まとまりの間に区切りを入れる */
 export const TOOL_GROUPS: readonly (readonly ToolDef[])[] = [
   [
-    { id: 'brush', key: 'B', label: 'ブラシ', hint: [{ mouse: 'drag', text: '塗る' }, { mods: 'Alt', mouse: 'drag', text: '消す' }, { mouse: 'rdrag', text: '回転' }, { mouse: 'wheel', text: 'ズーム' }] },
-    { id: 'erase', key: 'E', label: '消しゴム', keyNote: '、ブラシ中は Alt', hint: [{ mouse: 'drag', text: '消す' }] },
+    { id: 'brush', key: 'B', label: 'ブラシ', simpleLabel: '塗る', hint: [{ mouse: 'drag', text: '塗る' }, { mods: 'Alt', mouse: 'drag', text: '消す' }, { mouse: 'rdrag', text: '回転' }, { mouse: 'wheel', text: 'ズーム' }] },
+    { id: 'erase', key: 'E', label: '消しゴム', simpleLabel: '消す', keyNote: '、ブラシ中は Alt', hint: [{ mouse: 'drag', text: '消す' }] },
     { id: 'smooth', key: 'S', label: 'ぼかし', hint: [{ mouse: 'drag', text: '段差をならす' }] },
     {
       id: 'inflate', key: 'I', label: '膨らみ', name: '膨らませる', desc: '範囲をドラッグして、指定した高さと断面で一括して膨らませる',
@@ -38,9 +40,9 @@ export const TOOL_GROUPS: readonly (readonly ToolDef[])[] = [
     },
   ],
   [
-    { id: 'view', key: 'V', label: '視点', hint: [{ mouse: 'drag', text: '回転' }, { mods: 'Alt', mouse: 'drag', text: '傾ける' }, { mods: 'Space', mouse: 'drag', text: '平行移動' }] },
+    { id: 'view', key: 'V', label: '視点', simpleLabel: '回す', hint: [{ mouse: 'drag', text: '回転' }, { mods: 'Alt', mouse: 'drag', text: '傾ける' }, { mods: 'Space', mouse: 'drag', text: '平行移動' }] },
     {
-      id: 'pan', key: 'H', label: '移動', desc: '左ドラッグで画像を画面の上で動かす(中ドラッグ・Space+ドラッグと同じ。動かした勢いで揺れる)',
+      id: 'pan', key: 'H', label: '移動', simpleLabel: '動かす', desc: '左ドラッグで画像を画面の上で動かす(中ドラッグ・Space+ドラッグと同じ。動かした勢いで揺れる)',
       hint: [{ mouse: 'drag', text: '動かして揺らす' }, { mouse: 'rdrag', text: '回転' }, { mouse: 'wheel', text: 'ズーム' }],
     },
   ],

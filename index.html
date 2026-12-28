@@ -24,11 +24,13 @@
   <button id="mBack" type="button" class="m-icon" aria-label="戻る" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
   <button class="m-icon" data-cmd="undo" aria-label="元に戻す"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
   <button class="m-icon" data-cmd="redo" aria-label="やり直す"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+  <!-- シンプル表示だけ: 写真を開く(絵は ui/simpleMode.ts が data-sicon から入れる) -->
+  <button id="mOpen" class="m-icon m-open" data-simple data-cmd="open" aria-label="写真を開く"><svg data-sicon="photo" viewBox="0 0 24 24" aria-hidden="true"></svg></button>
   <!-- 押すと開いている作業(タブ)の一覧を出す(ui/docTabs.ts) -->
   <button id="mTitle" type="button" class="flex-1 min-w-0 font-bold" aria-haspopup="dialog"><span class="m-title-name"></span><span class="m-title-count"></span></button>
   <!-- アニメーションの再生・停止(左のツールバーと同じコマンド。アイコンは再生中に停止へ変わる。ui/actions.ts) -->
-  <button id="mPlay" class="m-icon" data-cmd="toggleKeyPlay" aria-label="アニメーションを再生"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg></button>
-  <button id="mAuto" class="m-icon" aria-label="自動で揺らす" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12c2-4 4-4 6 0s4 4 6 0 4-4 6 0"/></svg></button>
+  <button id="mPlay" class="m-icon" data-pro data-cmd="toggleKeyPlay" aria-label="アニメーションを再生"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg></button>
+  <button id="mAuto" class="m-icon" data-pro aria-label="自動で揺らす" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12c2-4 4-4 6 0s4 4 6 0 4-4 6 0"/></svg></button>
   <!-- 全画面表示(PC のツールオプションの欄の右端と同じコマンド。ワンタッチで押せるよう、再生・自動で揺らすの隣に置く) -->
   <button id="mFull" class="m-icon" data-cmd="toggleUi" aria-label="全画面表示"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></svg></button>
   <div class="dropdown dropdown-end">
@@ -40,6 +42,8 @@
       <li><button data-cmd="export">書き出し…</button></li>
       <li><button data-cmd="sample">サンプルを開く</button></li>
       <li><button data-cmd="toggleUi">全画面表示</button></li>
+      <li data-simple><button data-cmd="setPro">Pro 表示にする</button></li>
+      <li data-pro><button data-cmd="setSimple">シンプル表示にする</button></li>
       <li><button data-cmd="settings">設定…</button></li>
       <li><button data-cmd="help">操作方法</button></li>
       <li><button data-cmd="about">PukuPop について</button></li>
@@ -51,7 +55,13 @@
 <header class="flex items-center gap-1 px-2 h-10 bg-base-100 border-b border-base-300 shrink-0" id="menubar">
   <!-- 埋め込みモードで、埋め込み元へ戻る(戻り先を受け取ったときだけ出す。ui/embedSession.ts) -->
   <button id="embedBack" type="button" class="btn btn-ghost btn-sm gap-1" hidden><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>戻る</button>
-  <div class="dropdown">
+  <!-- シンプル表示だけ: メニューの代わりに、写真を開く・保存・書き出しを出す(ほかは右端の「…」) -->
+  <div id="simpleFile" class="flex items-center gap-1" data-simple>
+    <button class="btn btn-primary btn-sm gap-1.5" data-cmd="open"><svg data-sicon="photo" class="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true"></svg>写真を開く</button>
+    <button class="btn btn-ghost btn-sm btn-square" data-cmd="save" aria-label="保存"><svg data-sicon="save" class="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true"></svg></button>
+    <button class="btn btn-ghost btn-sm btn-square" data-cmd="export" aria-label="書き出し"><svg data-sicon="export" class="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true"></svg></button>
+  </div>
+  <div class="dropdown" data-pro>
     <div tabindex="0" role="button" class="btn btn-ghost btn-sm">ファイル</div>
     <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box z-30 w-72 p-2 shadow-lg">
       <li class="menu-note" data-blocked="open" hidden></li>
@@ -67,7 +77,7 @@
       <li><button data-cmd="sample">サンプルを開く</button></li>
     </ul>
   </div>
-  <div class="dropdown">
+  <div class="dropdown" data-pro>
     <div tabindex="0" role="button" class="btn btn-ghost btn-sm">編集</div>
     <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box z-30 w-72 p-2 shadow-lg">
       <li><button data-cmd="undo"><span>元に戻す <span data-label="undo" class="opacity-60"></span></span></button></li>
@@ -80,12 +90,12 @@
       <li><button data-cmd="clearWeights">全消去</button></li>
     </ul>
   </div>
-  <div class="dropdown">
+  <div class="dropdown" data-pro>
     <div tabindex="0" role="button" class="btn btn-ghost btn-sm">ツール</div>
     <!-- 中身は左のツールバーと同じ表(ui/tools.ts)から作る(ui/actions.ts) -->
     <ul id="toolMenu" tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box z-30 w-56 p-2 shadow-lg"></ul>
   </div>
-  <div class="dropdown">
+  <div class="dropdown" data-pro>
     <div tabindex="0" role="button" class="btn btn-ghost btn-sm">表示</div>
     <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box z-30 w-72 p-2 shadow-lg">
       <li><button data-cmd="toggleOverlay">ウェイトの表示切替</button></li>
@@ -102,7 +112,7 @@
       <li><button data-cmd="toggleUi">全画面表示</button></li>
     </ul>
   </div>
-  <div class="dropdown">
+  <div class="dropdown" data-pro>
     <div tabindex="0" role="button" class="btn btn-ghost btn-sm">アニメーション</div>
     <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box z-30 w-72 p-2 shadow-lg">
       <li><button data-cmd="toggleAutoSwing">自動で揺らす <span data-check="autoSwing" class="ml-auto"></span></button></li>
@@ -119,7 +129,7 @@
       <li><button data-cmd="addFavorite">お気に入りに追加</button></li>
     </ul>
   </div>
-  <div class="dropdown">
+  <div class="dropdown" data-pro>
     <div tabindex="0" role="button" class="btn btn-ghost btn-sm">レイヤー</div>
     <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box z-30 w-64 p-2 shadow-lg">
       <li><button data-cmd="addLayer">新規レイヤー</button></li>
@@ -131,7 +141,7 @@
       <li><button data-cmd="selectAllLayers">すべて選ぶ</button></li>
     </ul>
   </div>
-  <div class="dropdown">
+  <div class="dropdown" data-pro>
     <div tabindex="0" role="button" class="btn btn-ghost btn-sm">ヘルプ</div>
     <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box z-30 w-56 p-2 shadow-lg">
       <li><button data-cmd="help">操作方法</button></li>
@@ -140,6 +150,23 @@
   </div>
   <!-- 開いている作業のタブ(ui/docTabs.ts) -->
   <div id="docTabs" class="doc-tabs ml-auto" role="tablist" aria-label="開いている作業"></div>
+  <!-- シンプル表示だけ: メニューの中身をまとめた「…」 -->
+  <div class="dropdown dropdown-end" data-simple>
+    <div tabindex="0" role="button" class="btn btn-ghost btn-sm btn-square" aria-label="メニュー"><svg data-sicon="more" class="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true"></svg></div>
+    <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box z-30 w-64 p-2 shadow-lg">
+      <li class="menu-note" data-blocked="open" hidden></li>
+      <li><button data-cmd="open">開く…</button></li>
+      <li><button data-cmd="recent">最近開いたファイル…</button></li>
+      <li><button data-cmd="save">保存</button></li>
+      <li><button data-cmd="saveAs">名前を付けて保存…</button></li>
+      <li><button data-cmd="export">書き出し…</button></li>
+      <li><button data-cmd="sample">サンプルを開く</button></li>
+      <li class="menu-sep"></li>
+      <li><button data-cmd="settings">設定…</button></li>
+      <li><button data-cmd="help">操作方法</button></li>
+      <li><button data-cmd="about">PukuPop について</button></li>
+    </ul>
+  </div>
 </header>
 
 <!-- ツールオプション: 選択中のツールの設定(ブラシ・膨らみ)と操作のヒント。ツールに合わせて中身を入れ替える(ui/toolOptions.ts) -->
@@ -154,9 +181,13 @@
   <label class="flex items-center gap-2" data-brush-opt>強さ
     <input id="brushStrength" type="range" min="1" max="100" value="30" class="range range-xs w-28">
     <output id="brushStrengthO" class="w-10 tabular-nums"></output></label>
-  <label class="flex items-center gap-2" data-brush-opt>硬さ
+  <label class="flex items-center gap-2" data-brush-opt data-pro>硬さ
     <input id="brushHardness" type="range" min="0" max="100" value="0" class="range range-xs w-24">
     <output id="brushHardnessO" class="w-10 tabular-nums"></output></label>
+  <!-- シンプル表示だけ: 塗った所を重ねて出すか(目の絵。塗るツールの間だけ出し、ほかのツールではいつも消す。App.simpleOverlay) -->
+  <div id="simpleEye" data-brush-opt data-simple>
+    <button type="button" class="btn btn-sm gap-1.5 simple-eye" data-cmd="toggleSimpleOverlay" data-pressed="simpleOverlay" aria-pressed="true"><svg data-sicon="eye" class="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true"></svg>塗った所</button>
+  </div>
   <!-- 膨らみ(ui/toolOptions.ts)。範囲を描いたあとのパネルをたたんだとき(高さだけ残る)に触れなくなるもののうち、重ね方2つと四隅の操作を置く。
        ウェイトの重ね方は、描く前は次に描くときの設定。レイヤーの重ね方・四隅は範囲ごとなので、描くまで押せない(data-inflate-range)。
        形・断面・角度など、描く前に決めるだけのものは置かない(.claude/rules/ui.md) -->
@@ -171,11 +202,17 @@
   <!-- よく使う操作(アニメーションの再生・停止、自動で揺らす)と、全画面表示・設定。メニューバーはタブに幅を使うので、この欄の右端に置く。
        絵は ui/icons.ts から入れる(ui/actions.ts。再生は再生中に停止の絵に、自動で揺らすは入っている間 aria-pressed に) -->
   <div id="quickActs" class="ml-auto flex items-center gap-1 shrink-0">
-    <button class="btn btn-ghost btn-xs btn-square" data-cmd="toggleKeyPlay" aria-label="アニメーションを再生"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg></button>
-    <button class="btn btn-ghost btn-xs btn-square" data-cmd="toggleAutoSwing" data-pressed="autoSwing" data-icon="autoSwing" aria-label="自動で揺らす" aria-pressed="false"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg></button>
+    <!-- シンプル表示とPro表示の切り替え(どちらの表示でも同じ所に出す) -->
+    <div id="uiMode" class="ui-mode" role="group" aria-label="表示">
+      <button type="button" data-cmd="setSimple" data-pressed="simple" aria-pressed="false">シンプル</button>
+      <button type="button" data-cmd="setPro" data-pressed="pro" aria-pressed="false">Pro</button>
+    </div>
     <span class="quick-sep" aria-hidden="true"></span>
+    <button class="btn btn-ghost btn-xs btn-square" data-pro data-cmd="toggleKeyPlay" aria-label="アニメーションを再生"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg></button>
+    <button class="btn btn-ghost btn-xs btn-square" data-pro data-cmd="toggleAutoSwing" data-pressed="autoSwing" data-icon="autoSwing" aria-label="自動で揺らす" aria-pressed="false"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg></button>
+    <span class="quick-sep" data-pro aria-hidden="true"></span>
     <button class="btn btn-ghost btn-xs btn-square" data-cmd="toggleUi" aria-label="全画面表示"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></svg></button>
-    <button class="btn btn-ghost btn-xs btn-square" data-cmd="settings" aria-label="設定"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+    <button class="btn btn-ghost btn-xs btn-square" data-pro data-cmd="settings" aria-label="設定"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </div>
 </div>
 
@@ -202,6 +239,19 @@
     <div id="dropHint" class="absolute inset-3 border-4 border-dashed border-primary rounded-box bg-base-100/70 hidden items-center justify-center text-lg font-bold pointer-events-none">
       ここに画像か .pukupop ファイルをドロップ
     </div>
+    <!-- シンプル表示で画像が無いとき: 写真を開く・サンプル(ui/simpleMode.ts) -->
+    <div id="emptyStart" class="empty-start" data-simple hidden>
+      <div class="empty-box">
+        <svg data-sicon="photo" class="empty-ico" viewBox="0 0 24 24" aria-hidden="true"></svg>
+        <button type="button" class="btn btn-primary btn-lg gap-2" data-cmd="open"><svg data-sicon="photo" class="w-7 h-7" viewBox="0 0 24 24" aria-hidden="true"></svg>写真を開く</button>
+        <button type="button" class="btn btn-outline gap-2" data-cmd="sample"><svg data-sicon="favorite" class="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true"></svg>サンプル</button>
+      </div>
+    </div>
+    <!-- 自動揺れの帯: 動く波と揺れ方の名前、止める・揺らす。名前を押すと揺れの設定を出す(ui/simpleMode.ts) -->
+    <div id="swingChip" class="swing-chip" hidden>
+      <button id="chipLabel" type="button" class="chip-label" aria-label="揺れの設定"><svg data-sicon="autoSwing" class="chip-wave" viewBox="0 0 24 24" aria-hidden="true"></svg><span id="chipName"></span></button>
+      <button id="chipToggle" type="button" class="chip-toggle" data-cmd="toggleAutoSwing" aria-label="自動で揺らす"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></button>
+    </div>
     <!-- 再生・記録の進み具合(ui/playBar.ts)。ループ再生中と記録中、止まっている間はキーフレームが2つ以上でアニメーションタブを開いているとき、主ビューの下に出す(3面図が出ているときはその左まで) -->
     <div id="playBar" role="group" aria-label="再生の進み具合" hidden>
       <button id="playStart" type="button" class="btn btn-ghost btn-sm btn-square" aria-label="再生" title="キーフレームの動きをループ再生する(一覧が今の記録と違えば作り直す。元に戻せる)"></button>
@@ -218,7 +268,7 @@
       <span id="playLoop" class="play-loop" title="ループ再生(最後まで来たら初めへ戻る)" aria-hidden="true">↻</span>
       <button id="playCam" type="button" class="btn btn-ghost btn-sm" data-cmd="resetPlayView" aria-label="カメラを戻す"><span class="play-cam-icon" aria-hidden="true"></span><span class="play-cam-label">カメラを戻す</span></button>
     </div>
-    <button id="mFine" class="m-only btn btn-sm rounded-full" aria-pressed="false" title="押すとオン・オフが切り替わります。オンの間は、回転・平行移動・ズーム・つかむ・揺らすの動きが 1/5 になります">微調整</button>
+    <button id="mFine" class="m-only btn btn-sm rounded-full" data-pro aria-pressed="false" title="押すとオン・オフが切り替わります。オンの間は、回転・平行移動・ズーム・つかむ・揺らすの動きが 1/5 になります">微調整</button>
     <!-- スマホ: 回すハンドル。どのツールを選んでいても、ここからなぞると視点が回る。ダブルタップで視点を戻す(ui/mobile.ts) -->
     <div id="mOrbit" class="m-only" role="button" tabindex="-1" aria-label="なぞって視点を回す(ダブルタップで戻す)"></div>
     <div id="busy" class="absolute inset-0 bg-base-100/60 hidden items-center justify-center"><span class="loading loading-spinner loading-lg"></span></div>
@@ -228,7 +278,16 @@
   <div id="panelToggleWrap" class="relative w-0 shrink-0"><button id="panelToggle" type="button" aria-controls="sidePanel"></button></div>
   <!-- レイヤー一覧とプロパティ -->
   <aside id="sidePanel" class="w-80 shrink-0 bg-base-100 border-l border-base-300 flex flex-col min-h-0">
-    <section class="p-3 border-b border-base-300 flex flex-col gap-2 max-h-[40%] min-h-0" data-m-slot="layers">
+    <!-- シンプル表示の右パネル: タブを使わず「揺れ」だけ。値は Pro の右パネルと同じ所を変える(ui/panels.ts) -->
+    <section id="simplePanel" class="simple-panel" data-simple data-m-slot="simple" aria-labelledby="sTitle">
+      <h2 id="sTitle" class="simple-title"><svg data-sicon="autoSwing" viewBox="0 0 24 24" aria-hidden="true"></svg>揺れ</h2>
+      <label class="simple-row"><span class="simple-row-name"><svg data-sicon="go" viewBox="0 0 24 24" aria-hidden="true"></svg>自動</span><input id="sAuto" type="checkbox" class="toggle toggle-primary"></label>
+      <div id="sPresets" class="simple-tiles" role="radiogroup" aria-label="揺れ方"></div>
+      <div class="simple-slider" title="膨らむ高さ"><svg data-sicon="lowDome" viewBox="0 0 24 24" aria-hidden="true"></svg><input id="sPop" type="range" min="0" max="1000" class="range range-sm range-primary" aria-label="膨らむ高さ"><svg data-sicon="highDome" class="big" viewBox="0 0 24 24" aria-hidden="true"></svg></div>
+      <div class="simple-slider" title="強さ"><svg data-sicon="waveSmall" viewBox="0 0 24 24" aria-hidden="true"></svg><input id="sStr" type="range" min="0" max="100" class="range range-sm range-primary" aria-label="強さ"><svg data-sicon="waveBig" class="big" viewBox="0 0 24 24" aria-hidden="true"></svg></div>
+      <div class="simple-slider" title="速さ"><svg data-sicon="waveSlow" viewBox="0 0 24 24" aria-hidden="true"></svg><input id="sSpeed" type="range" min="3" max="100" class="range range-sm range-primary" aria-label="速さ"><svg data-sicon="waveFast" class="big" viewBox="0 0 24 24" aria-hidden="true"></svg></div>
+    </section>
+    <section class="p-3 border-b border-base-300 flex flex-col gap-2 max-h-[40%] min-h-0" data-pro data-m-slot="layers">
       <div class="flex items-center gap-1">
         <h2 class="font-bold mr-auto">レイヤー <span id="layerCount" class="opacity-60 font-normal"></span></h2>
         <button class="btn btn-xs btn-square" data-cmd="addLayer" aria-label="新規レイヤー">＋</button>
@@ -249,13 +308,13 @@
     </section>
 
     <!-- 右のパネルのタブ。レイヤー一覧はタブの上に固定する。タブは効く範囲で分ける(選択中のレイヤー / 動き / 画像全体と見え方) -->
-    <div id="pTabs" role="tablist" aria-label="設定" class="tabs tabs-border tabs-sm shrink-0 px-2 border-b border-base-300">
+    <div id="pTabs" data-pro role="tablist" aria-label="設定" class="tabs tabs-border tabs-sm shrink-0 px-2 border-b border-base-300">
       <button role="tab" class="tab" data-ptab="layer" aria-selected="true">レイヤー</button>
       <button role="tab" class="tab" data-ptab="anim" aria-selected="false">アニメーション</button>
       <button role="tab" class="tab" data-ptab="view" aria-selected="false">画像と表示</button>
     </div>
     <!-- 説明は並べず、「?」のボタン(help-btn。data-help に説明の id)で開く。ui/help.ts が結び付ける -->
-    <div class="overflow-y-auto flex-1 p-3 min-h-0" id="props">
+    <div class="overflow-y-auto flex-1 p-3 min-h-0" id="props" data-pro>
       <div class="flex flex-col gap-4" data-ppane="layer">
         <section class="flex flex-col gap-2" data-m-slot="layerProps">
           <h2 class="font-bold">レイヤー: <span id="activeLayerName"></span></h2>
@@ -434,8 +493,9 @@
   </div>
   <div id="mPanes">
     <div class="m-pane" data-mpane="anim" hidden></div>
+    <!-- シンプル表示では、ツールの設定(塗るツールのときだけ)とこの「揺れ」だけを出す(ui/mobile.ts) -->
     <div class="m-pane" data-mpane="tool" hidden>
-      <p id="mToolDesc" class="text-xs opacity-70 leading-relaxed"></p>
+      <p id="mToolDesc" class="text-xs opacity-70 leading-relaxed" data-pro></p>
       <div id="mBrushOpts" class="flex flex-col gap-2"></div>
       <div id="mInflOpts" class="flex flex-col gap-2"></div>
     </div>
@@ -462,16 +522,22 @@
       <button class="m-row" data-cmd="export">書き出し<span>動画・GIF・連番PNG</span></button>
       <button class="m-row" data-cmd="sample">サンプルを開く<span></span></button>
     </div>
+    <div class="m-pane" data-mpane="simple" hidden></div>
   </div>
 </section>
 <!-- スマホ: 下のツールバー。見るツール4つと、編集ツールの枠(最後に使った編集ツール。長押しか、選んでいるときにもう一度押すと選ぶ一覧を開く) -->
 <nav id="mTools" class="m-only" aria-label="ツール">
   <!-- data-mtool・data-medit のボタンのアイコンと名前は ui/mobile.ts が ui/tools.ts から入れる -->
-  <button class="m-tool" data-mtool="grab"></button>
-  <button class="m-tool" data-mtool="shake"></button>
+  <!-- シンプル表示: 塗る・消す・膨らみ | 動かす・回す。Pro 表示: つかむ・揺らす・移動・視点・編集ツールの枠 -->
+  <button class="m-tool" data-mtool="brush" data-simple></button>
+  <button class="m-tool" data-mtool="erase" data-simple></button>
+  <button class="m-tool" data-mtool="inflate" data-simple></button>
+  <span class="m-tool-sep" data-simple aria-hidden="true"></span>
+  <button class="m-tool" data-mtool="grab" data-pro></button>
+  <button class="m-tool" data-mtool="shake" data-pro></button>
   <button class="m-tool" data-mtool="pan"></button>
   <button class="m-tool" data-mtool="view"></button>
-  <button id="mEdit" class="m-tool" aria-haspopup="menu" aria-expanded="false" aria-controls="mEditMenu"></button>
+  <button id="mEdit" class="m-tool" data-pro aria-haspopup="menu" aria-expanded="false" aria-controls="mEditMenu"></button>
 </nav>
 <div id="mEditMenu" class="m-only" role="menu" aria-label="編集ツール" hidden>
   <button class="m-edit-item" role="menuitemradio" data-medit="inflate"></button>
@@ -486,14 +552,14 @@
   <!-- fps と頂点数は開発向けなので、?debug のときだけ出す(main.ts) -->
   <span id="sFps" hidden>- fps</span>
   <span id="sVerts" hidden>- 頂点</span>
-  <span id="sZoom">-</span>
+  <span id="sZoom" data-pro>-</span>
   <!-- 視点の傾き。0° 以外のときだけ出し、押すと 0° に戻す(main.ts) -->
   <button id="sRoll" type="button" class="link link-hover" title="視点の傾き。押すと 0° に戻す" hidden></button>
-  <span id="sImage">-</span>
+  <span id="sImage" data-pro>-</span>
   <span id="sRec" class="ml-auto"></span>
   <span id="sSave"></span>
   <!-- メモリの使用量の見積もり。押すと内訳(ui/memoryStatus.ts) -->
-  <div class="dropdown dropdown-top dropdown-end">
+  <div class="dropdown dropdown-top dropdown-end" data-pro>
     <div id="sMem" tabindex="0" role="button" class="cursor-pointer hover:underline" title="メモリの使用量(見積もり)。押すと内訳" aria-haspopup="true">-</div>
     <div id="sMemDetail" tabindex="-1" class="dropdown-content bg-base-100 rounded-box z-50 w-80 p-3 mb-1 shadow-lg border border-base-300 text-xs"></div>
   </div>

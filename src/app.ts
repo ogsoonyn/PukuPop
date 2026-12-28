@@ -45,6 +45,8 @@ import { smoothRoll } from './ui/smoothRoll';
 export type Tool = 'brush' | 'erase' | 'smooth' | 'inflate' | 'grab' | 'shake' | 'view' | 'pan';
 /** ウェイトを塗るツール */
 export const PAINT_TOOLS: readonly Tool[] = ['brush', 'erase', 'smooth', 'inflate'];
+/** シンプル表示で出すツール(塗る・消す・膨らみ・動かす・回す) */
+export const SIMPLE_TOOLS: readonly Tool[] = ['brush', 'erase', 'inflate', 'pan', 'view'];
 export type PressureMode = 'strength' | 'size' | 'none';
 export type { TakeState } from './app/recording';
 
@@ -133,6 +135,13 @@ export class App extends Emitter<AppEvents> {
   bgColor = '#ffffff';
   /** UIを隠して3Dビューを画面いっぱいに出しているか(ui/hideUi.ts)。画面だけの状態で、覚えない */
   uiHidden = false;
+  /**
+   * シンプル表示(初めての人向けに、4つの手順に要る物だけを出す。Issue なし、2026-12-28)。画面だけの状態で、ファイルには入れない。
+   * 中身を隠すのは ui/simpleMode.ts と style.css(html.simple)。埋め込みモードでは使わない
+   */
+  simpleUi = false;
+  /** シンプル表示で、塗るツールを選んでいる間に塗った所を重ねて出すか(目のボタン)。ほかのツールではいつも消す */
+  simpleOverlay = true;
   /** 塗るツール(ブラシ・消しゴム・ぼかし・膨らみ)や「全体をぼかす」を使い始めたら、重ね表示を自動で入れる。ブラウザに覚える設定 */
   autoOverlay = true;
   /** 自動で入れた重ね表示を、塗るツールから離れたり「全体をぼかす」を閉じたりしたときに切る。ブラウザに覚える設定 */
@@ -402,6 +411,8 @@ export class App extends Emitter<AppEvents> {
     const changed = t !== this.tool;
     this.tool = t;
     this.emit('tool', t);
+    // シンプル表示では、塗った所は塗るツールの間だけ出す(手で切り替える重ね表示の自動の入・切は使わない)
+    if (this.simpleUi) { if (this.tool === t) this.applySimpleOverlay(); return; }
     // auto が false のときは切らない(戻した先で表示が消えたままにならないように)
     if (auto && changed && !PAINT_TOOLS.includes(t)) this.autoHideOverlay();
     // 選び直しでは入れない(手で切った重ね表示を戻さない)。受け手が別のツールに戻したときも入れない
@@ -412,6 +423,24 @@ export class App extends Emitter<AppEvents> {
     this.autoOverlay = on;
     if (!on) this.overlayAutoShown = false; // 自動でONを切ったら、OFFの設定も効かない(画面でも押せなくなる)
     this.emit('view', undefined);
+  }
+  /** シンプル表示にする・やめる。シンプル表示に無いツール(つかむ・揺らす・ぼかし)を選んでいたら「動かす」(移動)にする */
+  setSimpleUi(on: boolean): void {
+    if (this.embedded) on = false;
+    if (this.simpleUi === on) return;
+    this.simpleUi = on;
+    if (on) {
+      if (this.view.multi) this.view.multi = false; // 3面図の切り替えはシンプル表示に無い
+      if (!SIMPLE_TOOLS.includes(this.tool)) this.setTool('pan'); else this.applySimpleOverlay();
+    }
+    this.syncView();
+  }
+  setSimpleOverlay(on: boolean): void {
+    this.simpleOverlay = on;
+    if (this.simpleUi) this.applySimpleOverlay(); else this.emit('view', undefined);
+  }
+  private applySimpleOverlay(): void {
+    this.setOverlayMode(PAINT_TOOLS.includes(this.tool) && this.simpleOverlay ? 'selected' : 'off');
   }
   setAutoOverlayOff(on: boolean): void { this.autoOverlayOff = on; this.emit('view', undefined); }
   setPopMax(v: number): void { this.popMax = clampPopMax(v); this.emit('view', undefined); if (this.inflateState) this.emit('inflate', 'change'); }

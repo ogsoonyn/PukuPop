@@ -22,7 +22,7 @@ export const MOBILE_QUERY = '(max-width: 767px), (max-height: 500px) and (pointe
 
 type SheetState = 'closed' | 'half' | 'full';
 /** シートのタブ。PC の右パネルのタブ(レイヤー・アニメーション・画像と表示)と同じ分け方にし、ツールとファイルを足す */
-type Tab = 'layer' | 'anim' | 'tool' | 'view' | 'file';
+type Tab = 'layer' | 'anim' | 'tool' | 'view' | 'file' | 'simple';
 
 /** シートへ移す部品(data-m-slot の名前)と、移す先のタブ。この順に並べる。prepend はタブの先頭へ入れる */
 export const MOBILE_SLOTS: readonly { slot: string; tab: Tab; prepend?: boolean }[] = [
@@ -36,6 +36,8 @@ export const MOBILE_SLOTS: readonly { slot: string; tab: Tab; prepend?: boolean 
   { slot: 'image', tab: 'view' },
   { slot: 'viewToggles', tab: 'view' },
   { slot: 'camera', tab: 'view' },
+  // シンプル表示の「揺れ」。シンプル表示ではタブを出さず、このタブ(と塗るツールの間はツールのタブ)だけを出す
+  { slot: 'simple', tab: 'simple' },
 ];
 
 /** 下のバーの編集ツールの枠に入るツール(一覧の並び)。ブラシの設定を出すのは塗りの3つだけ */
@@ -54,7 +56,7 @@ const TOOL_DESC: Record<Tool, string> = {
   smooth: 'ぼかし: 塗りの段差をならします。',
 };
 
-export function bindMobileLayout(app: App): { readonly active: boolean } {
+export function bindMobileLayout(app: App): { readonly active: boolean; showSwing(): void } {
   const root = document.documentElement;
   const mq = window.matchMedia(MOBILE_QUERY);
   const { mSheet: sheet, mGrip: grip, mNav: nav, mPanes: panes } = ui;
@@ -85,7 +87,7 @@ export function bindMobileLayout(app: App): { readonly active: boolean } {
     for (const el of document.querySelectorAll('[data-inflate-opt]')) move(el, ui.mInflOpts);
     // 3面図は縦長の画面では狭すぎるので使わない
     if (app.view.multi) app.setViewOption('multi', false);
-    syncState(); syncTool();
+    syncState(); syncTool(); syncPanes();
     setSheet('closed', false);
   }
   function leave(): void {
@@ -151,10 +153,29 @@ export function bindMobileLayout(app: App): { readonly active: boolean } {
     });
   }
 
+  let curTab: Tab = 'layer';
   function selectTab(t: Tab): void {
+    curTab = t;
     for (const b of sheet.querySelectorAll<HTMLElement>('[data-mtab]')) b.setAttribute('aria-selected', String(b.dataset.mtab === t));
-    for (const p of panes.querySelectorAll<HTMLElement>('[data-mpane]')) p.hidden = p.dataset.mpane !== t;
+    syncPanes();
   }
+  /** 出す中身。シンプル表示ではタブを使わず、「揺れ」と、塗るツールの間はツールの設定(ブラシの大きさなど)を出す */
+  function syncPanes(): void {
+    const simple = app.simpleUi, paint = PAINT_TOOLS.includes(app.tool);
+    for (const p of panes.querySelectorAll<HTMLElement>('[data-mpane]')) {
+      const t = p.dataset.mpane as Tab;
+      const hide = simple ? !(t === 'simple' || (paint && t === 'tool')) : t !== curTab;
+      if (p.hidden !== hide) p.hidden = hide;
+    }
+  }
+  // シンプル表示とPro表示を切り替えたら、出す中身とシートの閉じたときの高さ(タブの帯の有無で変わる)を決め直す
+  let simpleNow = app.simpleUi;
+  app.on('view', () => {
+    if (simpleNow === app.simpleUi) return;
+    simpleNow = app.simpleUi;
+    syncPanes();
+    if (mq.matches) setSheet(state, false);
+  });
   for (const b of sheet.querySelectorAll<HTMLElement>('[data-mtab]')) b.addEventListener('click', () => {
     selectTab(b.dataset.mtab as Tab);
     if (state === 'closed') setSheet('half');
@@ -286,7 +307,7 @@ export function bindMobileLayout(app: App): { readonly active: boolean } {
     // 描いたあとはパネル(同じタブに出る)で同じ値を変えるので、重ねて出さない
     ui.mInflOpts.hidden = app.tool !== 'inflate' || app.previewingInflate;
   }
-  app.on('tool', syncTool);
+  app.on('tool', () => { syncTool(); syncPanes(); });
   app.on('inflate', syncTool);
 
   /* ---------- 膨らみの描き直し ---------- */
@@ -311,5 +332,12 @@ export function bindMobileLayout(app: App): { readonly active: boolean } {
   const apply = () => { if (mq.matches) enter(); else if (root.classList.contains('mobile')) leave(); };
   mq.addEventListener('change', apply);
   apply();
-  return { get active() { return mq.matches; } };
+  return {
+    get active() { return mq.matches; },
+    /** 揺れの設定を出す(3Dビューの左上の自動揺れの帯から) */
+    showSwing() {
+      if (!app.simpleUi) selectTab('layer');
+      if (state === 'closed') setSheet('half');
+    },
+  };
 }
