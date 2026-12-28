@@ -266,7 +266,7 @@ const waitRecent = (page: Page, n: number) => expect.poll(async () => (await rec
 
 async function openRecentDialog(page: Page): Promise<void> {
   await page.locator('#menubar [role=button]', { hasText: 'ファイル' }).click();
-  await page.locator('#menubar button[data-cmd=recent]').click();
+  await page.locator('#menubar .dropdown[data-pro] button[data-cmd=recent]').click();
   await expect(page.locator('#recentDialog')).toHaveAttribute('open', '');
 }
 

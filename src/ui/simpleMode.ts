@@ -38,6 +38,8 @@ export function bindSimpleMode(app: App, deps: SimpleModeDeps): void {
   function applyMode(): void {
     const on = app.simpleUi;
     if (mode === on) return;
+    // 画像の無いまま Pro 表示にしたら、Pro 表示の起動と同じくサンプルを開く(何も無い画面にしない)
+    if (mode !== null && !on && !app.doc && !app.busy) void app.whileOpening(() => app.loadSample());
     mode = on;
     root.classList.toggle('simple', on);
     for (const b of toolButtons) {
@@ -74,8 +76,11 @@ export function bindSimpleMode(app: App, deps: SimpleModeDeps): void {
   const chipSvg = ui.chipToggle.querySelector('svg')!;
   function refreshChip(): void {
     const l = app.activeLayer, auto = app.project.autoSwing.enabled;
-    ui.swingChip.hidden = !l;
+    // 3面図では左上が正面の図にかかるので出さない
+    ui.swingChip.hidden = !l || app.view.multi;
     if (!l) return;
+    // 揺れを一時停止している間は、波の絵も止める
+    ui.swingChip.classList.toggle('still', app.paused);
     // 揺れ方は選んでいるレイヤーのもの(複数を選んでいて違うときは、最後に押したレイヤーのもの)
     const name = l.physics.preset === 'custom' ? 'カスタム' : PRESETS[l.physics.preset].label;
     if (ui.chipName.textContent !== name) ui.chipName.textContent = name;
@@ -99,7 +104,7 @@ export function bindSimpleMode(app: App, deps: SimpleModeDeps): void {
     target.classList.add('flash');
   });
 
-  app.on('view', () => { applyMode(); refreshEye(); });
+  app.on('view', () => { applyMode(); refreshEye(); refreshChip(); });
   app.on('active', refreshChip);
   app.on('file', () => { refreshEmpty(); refreshChip(); });
   app.on('tabs', refreshEmpty);

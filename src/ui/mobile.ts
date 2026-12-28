@@ -8,7 +8,7 @@
  * 下のバーは「つかむ・揺らす・移動・視点」と、編集ツールの枠(膨らみ・ブラシ・消しゴム・ぼかしのうち最後に使ったもの)。
  * 編集しながら角度を確かめられるよう、3Dビューの右下に回すハンドルを置き、どのツールでもそこから視点を回せる。
  */
-import { PAINT_TOOLS, type App, type Tool } from '../app';
+import { PAINT_TOOLS, SIMPLE_TOOLS, type App, type Tool } from '../app';
 import { ui } from './ids';
 import { icon } from './icons';
 import { toolDef } from './tools';
@@ -174,7 +174,10 @@ export function bindMobileLayout(app: App): { readonly active: boolean; showSwin
     if (simpleNow === app.simpleUi) return;
     simpleNow = app.simpleUi;
     syncPanes();
-    if (mq.matches) setSheet(state, false);
+    // 微調整はシンプル表示に無いので切る
+    if (app.simpleUi) { setFineLock(false); ui.mFine.setAttribute('aria-pressed', 'false'); }
+    // html.simple の付け外し(ui/simpleMode.ts)のあとに測る
+    if (mq.matches) requestAnimationFrame(() => { if (mq.matches) setSheet(state, false); });
   });
   for (const b of sheet.querySelectorAll<HTMLElement>('[data-mtab]')) b.addEventListener('click', () => {
     selectTab(b.dataset.mtab as Tab);
@@ -253,6 +256,11 @@ export function bindMobileLayout(app: App): { readonly active: boolean; showSwin
   const toolHtml = (t: Tool) => `${icon(t)}<span></span>`;
   const fillTool = (b: HTMLElement, t: Tool) => { b.innerHTML = toolHtml(t); b.querySelector('span')!.textContent = toolDef(t).label; };
   for (const b of ui.mTools.querySelectorAll<HTMLButtonElement>('[data-mtool]')) fillTool(b, b.dataset.mtool as Tool);
+  // シンプル表示の色分け(作る=塗りのツール / 動かす。style.css)
+  for (const b of ui.mTools.querySelectorAll<HTMLButtonElement>('[data-mtool]')) {
+    const t = b.dataset.mtool as Tool;
+    if (SIMPLE_TOOLS.includes(t)) b.dataset.simpleTool = PAINT_TOOLS.includes(t) ? 'make' : 'move';
+  }
   for (const b of ui.mEditMenu.querySelectorAll<HTMLButtonElement>('[data-medit]')) fillTool(b, b.dataset.medit as Tool);
   for (const b of ui.mTools.querySelectorAll<HTMLButtonElement>('[data-mtool]')) b.addEventListener('click', () => { if (!app.previewing) app.setTool(b.dataset.mtool as Tool); });
 

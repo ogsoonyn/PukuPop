@@ -110,7 +110,8 @@ persistControls('brush', [ui.brushSize, ui.brushStrength, ui.brushHardness, ui.b
   // 塗るツールのために自動で入れたまま閉じた重ね表示は、起動したときは切っておく(ツールは移動で始まるため)
   if (app.view.overlay && app.autoOverlay && app.autoOverlayOff && saved.overlayAuto === true) { app.view.overlay = false; app.view.overlayAll = false; }
   app.syncView();
-  app.on('view', () => { const v = app.view; prefs.set('view', { overlay: v.overlay, overlayAll: v.overlayAll, grid: v.grid, fade: v.fade, multi: v.multi, autoOverlay: app.autoOverlay, autoOverlayOff: app.autoOverlayOff, overlayAuto: app.overlayAutoShown }); });
+  // シンプル表示の間は、Pro 表示の切り替えを取っておいた値を覚える(シンプル表示で切ったものを覚えない)
+  app.on('view', () => { const v = app.proViewState; prefs.set('view', { overlay: v.overlay, overlayAll: v.overlayAll, grid: v.grid, fade: v.fade, multi: v.multi, autoOverlay: app.autoOverlay, autoOverlayOff: app.autoOverlayOff, overlayAuto: v.overlayAutoShown }); });
 }
 // シンプル表示とPro表示(ui/simpleMode.ts)。既定はシンプル。E2E は ?simple を付けたときだけシンプルで始める(前からのテストは Pro の画面を使う)。
 // 埋め込みモードではいつも Pro(App.setSimpleUi が断る)。塗った所の表示(目の絵)の入・切も覚える
@@ -120,7 +121,8 @@ persistControls('brush', [ui.brushSize, ui.brushStrength, ui.brushHardness, ui.b
   if (prefs.get<boolean>('simpleOverlay') === false) app.simpleOverlay = false;
   app.setSimpleUi(mode === 'simple');
   app.on('view', () => {
-    if (!embed && !e2e) prefs.set('uiMode', app.simpleUi ? 'simple' : 'pro');
+    if (embed || e2e) return;
+    prefs.set('uiMode', app.simpleUi ? 'simple' : 'pro');
     prefs.set('simpleOverlay', app.simpleOverlay);
   });
 }

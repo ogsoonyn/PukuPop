@@ -47,6 +47,8 @@ export type Tool = 'brush' | 'erase' | 'smooth' | 'inflate' | 'grab' | 'shake' |
 export const PAINT_TOOLS: readonly Tool[] = ['brush', 'erase', 'smooth', 'inflate'];
 /** シンプル表示で出すツール(塗る・消す・膨らみ・動かす・回す) */
 export const SIMPLE_TOOLS: readonly Tool[] = ['brush', 'erase', 'inflate', 'pan', 'view'];
+/** シンプル表示で塗った所を重ねて出すツール(目のボタンもこの間だけ出す) */
+export const SIMPLE_OVERLAY_TOOLS: readonly Tool[] = ['brush', 'erase'];
 export type PressureMode = 'strength' | 'size' | 'none';
 export type { TakeState } from './app/recording';
 
@@ -142,6 +144,13 @@ export class App extends Emitter<AppEvents> {
   simpleUi = false;
   /** シンプル表示で、塗るツールを選んでいる間に塗った所を重ねて出すか(目のボタン)。ほかのツールではいつも消す */
   simpleOverlay = true;
+  /** シンプル表示の間、Pro 表示の表示の切り替え(重ね表示・3面図・画像を薄く など)を取っておく。Pro に戻すときに戻す */
+  private proView: { overlay: boolean; overlayAll: boolean; overlayAutoShown: boolean; multi: boolean; fade: boolean; grid: boolean; flat: boolean } | null = null;
+  /** Pro 表示の表示の切り替え(シンプル表示の間は取っておいた値)。このブラウザに覚えるのはこちら(main.ts) */
+  get proViewState(): { overlay: boolean; overlayAll: boolean; overlayAutoShown: boolean; multi: boolean; fade: boolean; grid: boolean } {
+    const v = this.view;
+    return this.proView ?? { overlay: v.overlay, overlayAll: v.overlayAll, overlayAutoShown: this.overlayAutoShown, multi: v.multi, fade: v.fade, grid: v.grid };
+  }
   /** 塗るツール(ブラシ・消しゴム・ぼかし・膨らみ)や「全体をぼかす」を使い始めたら、重ね表示を自動で入れる。ブラウザに覚える設定 */
   autoOverlay = true;
   /** 自動で入れた重ね表示を、塗るツールから離れたり「全体をぼかす」を閉じたりしたときに切る。ブラウザに覚える設定 */
@@ -429,9 +438,17 @@ export class App extends Emitter<AppEvents> {
     if (this.embedded) on = false;
     if (this.simpleUi === on) return;
     this.simpleUi = on;
+    const v = this.view;
     if (on) {
-      if (this.view.multi) this.view.multi = false; // 3面図の切り替えはシンプル表示に無い
+      // シンプル表示に無い表示の切り替え(3面図・画像を薄く・グリッド・ポップOFF)は切り、Pro に戻すときに戻す
+      this.proView = { overlay: v.overlay, overlayAll: v.overlayAll, overlayAutoShown: this.overlayAutoShown, multi: v.multi, fade: v.fade, grid: v.grid, flat: v.flat };
+      Object.assign(v, { multi: false, fade: false, grid: false, flat: false });
       if (!SIMPLE_TOOLS.includes(this.tool)) this.setTool('pan'); else this.applySimpleOverlay();
+    } else if (this.proView) {
+      const p = this.proView;
+      this.proView = null;
+      Object.assign(v, { overlay: p.overlay, overlayAll: p.overlayAll, multi: p.multi, fade: p.fade, grid: p.grid, flat: p.flat });
+      this.overlayAutoShown = p.overlayAutoShown;
     }
     this.syncView();
   }
@@ -439,8 +456,9 @@ export class App extends Emitter<AppEvents> {
     this.simpleOverlay = on;
     if (this.simpleUi) this.applySimpleOverlay(); else this.emit('view', undefined);
   }
+  /** シンプル表示では、塗った所は塗る・消すの間だけ重ねる(目のボタンで消せる) */
   private applySimpleOverlay(): void {
-    this.setOverlayMode(PAINT_TOOLS.includes(this.tool) && this.simpleOverlay ? 'selected' : 'off');
+    this.setOverlayMode(SIMPLE_OVERLAY_TOOLS.includes(this.tool) && this.simpleOverlay ? 'selected' : 'off');
   }
   setAutoOverlayOff(on: boolean): void { this.autoOverlayOff = on; this.emit('view', undefined); }
   setPopMax(v: number): void { this.popMax = clampPopMax(v); this.emit('view', undefined); if (this.inflateState) this.emit('inflate', 'change'); }

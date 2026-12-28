@@ -5,7 +5,7 @@
  * 名前・ショートカット・使える条件はこの表だけに書き、メニューの <kbd>・ボタンのツールチップ・aria-keyshortcuts・
  * ヘルプのショートカット一覧・キーの処理は、すべて表から作る。
  */
-import { TABS_FULL_NOTE, type App } from '../app';
+import { SIMPLE_TOOLS, PAINT_TOOLS, TABS_FULL_NOTE, type App } from '../app';
 import { ui } from './ids';
 import { toast } from './dom';
 import { isTyping } from './input';
@@ -36,6 +36,8 @@ export interface Action {
   blocked?: () => string | null;
   /** 埋め込みモード(App.embedded)では使わない。使えなくし、メニュー・ボタンも隠す(style.css の data-embed-off) */
   noEmbed?: boolean;
+  /** シンプル表示(App.simpleUi)では使わない(ボタンを隠した機能をショートカットで呼ばないため) */
+  proOnly?: boolean;
 }
 
 /** 画面の部品のうち、コマンドから開くもの */
@@ -105,11 +107,11 @@ function defineActions(app: App, d: ActionDeps) {
     brushSmaller: { label: 'ブラシを小さく', keys: ['['], run: brushStep(-1), duringPreview: true, helpRow: 'ブラシを小さく・大きく' },
     brushLarger: { label: 'ブラシを大きく', keys: [']'], run: brushStep(1), duringPreview: true, helpRow: 'ブラシを小さく・大きく' },
     // 表示
-    toggleOverlay: { label: 'ウェイトの表示切替', helpLabel: 'ウェイトの重ね表示', keys: ['W'], desc: '押すたびに OFF → 選択中 → 全レイヤー', run: () => app.cycleOverlay(), duringPreview: true },
+    toggleOverlay: { label: 'ウェイトの表示切替', helpLabel: 'ウェイトの重ね表示', keys: ['W'], desc: '押すたびに OFF → 選択中 → 全レイヤー', run: () => app.cycleOverlay(), duringPreview: true, proOnly: true },
     toggleFade: { label: '画像を薄く', keys: ['Shift+W'], run: () => app.setViewOption('fade', !app.view.fade), duringPreview: true },
     toggleFlat: { label: 'ポップを一時OFF', keys: ['F'], run: () => app.setViewOption('flat', !app.view.flat), duringPreview: true },
     togglePause: { label: '揺れを一時停止', keys: ['P'], run: () => app.setPaused(!app.paused), duringPreview: true },
-    toggleMulti: { label: '3面図', keys: ['M'], run: () => app.setViewOption('multi', !app.view.multi), duringPreview: true },
+    toggleMulti: { label: '3面図', keys: ['M'], run: () => app.setViewOption('multi', !app.view.multi), duringPreview: true, proOnly: true },
     toggleGrid: { label: 'グリッド', keys: ['Shift+G'], run: () => app.setViewOption('grid', !app.view.grid), duringPreview: true },
     toggleTransparent: {
       label: '背景を透過', desc: '3Dビューと書き出しの背景を透過にする・背景色で塗る(色は右パネルの「カメラと背景」で選ぶ)',
@@ -206,8 +208,8 @@ function defineActions(app: App, d: ActionDeps) {
     },
     // ヘルプ・その他
     // シンプル表示とPro表示(画面だけの切り替え。ui/simpleMode.ts)
-    setSimple: { label: 'シンプル表示', desc: '写真を開いて塗って揺らすのに要る物だけを出す', run: () => app.setSimpleUi(true), duringPreview: true, noEmbed: true },
-    setPro: { label: 'Pro 表示', desc: 'すべての機能を出す', run: () => app.setSimpleUi(false), duringPreview: true, noEmbed: true },
+    setSimple: { label: 'シンプル表示', desc: '写真を開いて塗って揺らすのに要る物だけを出す', run: () => app.setSimpleUi(true), noEmbed: true },
+    setPro: { label: 'Pro 表示', desc: 'すべての機能を出す', run: () => app.setSimpleUi(false), noEmbed: true },
     toggleSimpleOverlay: { label: '塗った所を表示', run: () => app.setSimpleOverlay(!app.simpleOverlay), duringPreview: true, hidden: true },
     settings: { label: '設定', desc: 'ツール全体の設定(筆圧・左のツールバーに出すボタンなど)', run: d.openSettings, duringPreview: true },
     help: { label: '操作方法', run: () => ui.helpDialog.showModal(), duringPreview: true },
@@ -363,12 +365,13 @@ export function bindActions(app: App, deps: ActionDeps): void {
       label: t.name ?? t.label, keys: [t.key], desc: t.desc, run: () => app.setTool(t.id),
       // ツールのキーはボタンに書いてあるので、ヘルプのキー一覧には出さない
       hidden: true,
+      proOnly: !SIMPLE_TOOLS.includes(t.id),
     };
   }
 
   const enabled = (name: string): boolean => {
     const a = table[name];
-    if (!a || (a.noEmbed && app.embedded)) return false;
+    if (!a || (a.noEmbed && app.embedded) || (a.proOnly && app.simpleUi)) return false;
     if (app.previewing && !a.duringPreview) return false;
     return !a.enabled || a.enabled();
   };
@@ -425,6 +428,12 @@ export function bindActions(app: App, deps: ActionDeps): void {
       // シンプル表示では名前を替える(ui/simpleMode.ts)
       b.dataset.labelPro = t.label;
       b.dataset.labelSimple = t.simpleLabel ?? t.label;
+      // シンプル表示に出すツールと並び・色分け(作る=塗りのツール / 動かす)。style.css が使う
+      const si = SIMPLE_TOOLS.indexOf(t.id);
+      if (si >= 0) {
+        b.dataset.simpleTool = PAINT_TOOLS.includes(t.id) ? 'make' : 'move';
+        b.style.setProperty('--simple-order', String(si * 2));
+      }
       b.title = tooltip(table[`tool.${t.id}`], t.keyNote);
       b.setAttribute('aria-keyshortcuts', t.key);
       b.addEventListener('click', () => run(`tool.${t.id}`));

@@ -99,10 +99,21 @@ test('シンプル表示とPro表示を切り替えられ、Pro だけのツー�
   await expect(page.locator('#toolNav .tool[data-tool="brush"] .nav-label')).toHaveText('ブラシ');
   // 帯は Pro 表示でも出る
   await expect(page.locator('#swingChip')).toBeVisible();
+  // Pro で入れた重ね表示(全レイヤー)と3面図は、シンプル表示の間は切り、Pro に戻すと戻る
+  await page.evaluate(() => { const a = (window as any).popstage; a.setOverlayMode('all'); a.setViewOption('multi', true); });
   await page.locator('#toolNav .tool[data-tool="grab"]').click();
   await page.locator('#uiMode [data-cmd="setSimple"]').click();
-  expect(await app(page)).toMatchObject({ simple: true, tool: 'pan' });
+  expect(await app(page)).toMatchObject({ simple: true, tool: 'pan', overlay: false });
+  expect(await page.evaluate(() => (window as any).popstage.view.multi)).toBe(false);
   await expect(page.locator('#toolNav .tool[data-tool="brush"] .nav-label')).toHaveText('塗る');
+  // シンプル表示に無いツールと3面図は、ショートカットでも選べない
+  await page.locator('#view').hover();
+  await page.keyboard.press('g');
+  await page.keyboard.press('m');
+  expect((await app(page)).tool).toBe('pan');
+  expect(await page.evaluate(() => (window as any).popstage.view.multi)).toBe(false);
+  await page.locator('#uiMode [data-cmd="setPro"]').click();
+  expect(await page.evaluate(() => { const a = (window as any).popstage; return [a.overlayMode, a.view.multi]; })).toEqual(['all', true]);
 });
 
 test('埋め込みモードではシンプル表示にしない', async ({ page }) => {

@@ -336,7 +336,8 @@ test('スマホ(ファイルの保存先を選べないブラウザ)でも、保
   page.on('download', () => { downloaded = true; });
   // 上の「…」メニューから保存する
   await page.locator('#mTop .dropdown [role="button"]').click();
-  await expect(page.locator('#mTop [data-cmd="open"]')).toBeHidden();
+  // 開くは、メニューの項目もシンプル表示の写真を開くボタンも出さない
+  for (const el of await page.locator('#mTop [data-cmd="open"]').all()) await expect(el).toBeHidden();
   await page.locator('#mTop [data-cmd="save"]').click();
   await expect.poll(async () => (await state(page)).dirty).toBe(false);
   expect(srv.writes()).toEqual([{ method: 'PUT', path: '/files/cat.pukupop', ifMatch: '"v1"' }]);
