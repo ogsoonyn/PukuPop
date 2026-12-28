@@ -37,6 +37,8 @@ export const ICONS = {
   // アニメーションの再生・停止
   play: '<path d="M7 4.5v15l12-7.5z"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="1"/>',
+  // 操作の記録(録音・録画の丸)
+  record: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>',
   // キーフレームの経路: 2つの枠を結ぶ点線の矢印
   keyPath: '<rect x="3" y="14" width="6" height="6" rx="1"/><rect x="15" y="4" width="6" height="6" rx="1"/><path d="M8 13c1-4 3-6 6-7" stroke-dasharray="2 2.2"/><path d="m11.5 5 2.8 1-1.4 2.6"/>',
   // キーフレームのゴースト: ずれて重なった画像(後ろは点線)

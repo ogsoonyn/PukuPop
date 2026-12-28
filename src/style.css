@@ -125,6 +125,8 @@ html.mobile #blurDialog { left: 50%; right: auto; transform: translateX(-50%); b
  */
 #toolNav .nav-act[aria-pressed=true] { background: color-mix(in oklab, var(--color-primary) 20%, transparent); outline: 1px solid color-mix(in oklab, var(--color-primary) 60%, transparent); outline-offset: -1px; font-weight: 600; }
 #toolNav .nav-act[aria-pressed=true]:hover { background: color-mix(in oklab, var(--color-primary) 30%, transparent); }
+/* 記録中の操作の記録のボタン(左のツールバーと、スマホのシートの一番上の両方。ui/actions.ts が data-recording を付ける) */
+:is(#toolNav, #mNav) [data-recording=true] { color: var(--color-error); font-weight: 600; }
 /* 高さが足りないときは、まずその場で効く操作のアイコンを隠し(ツールバーがおよそ 900px より高い画面なら全部入る)、
    さらに低いときはツールのアイコンも隠して詰める(それでも入らなければスクロール) */
 @media (max-height: 900px) {
