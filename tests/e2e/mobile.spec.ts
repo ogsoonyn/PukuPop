@@ -431,7 +431,8 @@ test('編集ツールの枠: 長押しで選び、見るツールから1回で�
   await page.mouse.down(); await page.waitForTimeout(600); await page.mouse.up();
   await expect(page.locator('#mEditMenu')).toBeVisible();
   expect(await tool()).toBe('pan');
-  await page.locator('#view').click({ position: { x: 20, y: 20 } });
+  // 左上には自動揺れの帯(ui/simpleMode.ts)があるので、その下を触る
+  await page.locator('#view').click({ position: { x: 20, y: 80 } });
   await expect(page.locator('#mEditMenu')).toBeHidden();
 });
 

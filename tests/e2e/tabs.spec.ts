@@ -59,8 +59,8 @@ test(`タブは5枚まで。閉じるときは保存していない変更を確�
   await expect(page.locator('#toasts')).toContainText('タブは 5 枚まで');
   expect((await state(page)).tabs).toEqual(['1.png', '2.png', '3.png', '4.png', '5.png']);
   // 5枚のときは、開く系のメニューとボタンを使えなくし、理由を出す(ファイルを選んでから断らない)
-  await page.locator('#menubar .dropdown', { hasText: 'ファイル' }).locator('[role=button]').click();
-  const fileMenu = page.locator('#menubar .dropdown', { hasText: 'ファイル' }).locator('ul.menu');
+  await page.locator('#menubar .dropdown[data-pro]', { hasText: 'ファイル' }).locator('[role=button]').click();
+  const fileMenu = page.locator('#menubar .dropdown[data-pro]', { hasText: 'ファイル' }).locator('ul.menu');
   for (const cmd of ['open', 'recent', 'sample']) await expect(fileMenu.locator(`[data-cmd=${cmd}]`)).toBeDisabled();
   await expect(fileMenu.locator('[data-blocked=open]')).toBeVisible();
   await expect(fileMenu.locator('[data-blocked=open]')).toContainText('タブは 5 枚までです');
