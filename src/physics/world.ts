@@ -125,7 +125,7 @@ export class PhysicsWorld {
     this.acc = Math.min(this.acc + dt, 0.1);
     let n = 0;
     for (let a = this.acc; a >= PHYSICS_DT; a -= PHYSICS_DT) n++;
-    for (let i = 1; i <= n; i++) { beforeStep?.(i / n); this.step(layers); this.acc -= PHYSICS_DT; }
+    for (let i = 1; i <= n && this.acc >= PHYSICS_DT; i++) { beforeStep?.(i / n); this.step(layers); this.acc -= PHYSICS_DT; }
   }
 
   /**
