@@ -332,6 +332,8 @@ test('右ドラッグで視点が回り、Home で正面に戻る', async ({ pag
 test('見た目の基準画像(揺れ停止・正面寄りの視点)', async ({ page }) => {
   await boot(page);
   await page.evaluate(() => { const a = (window as any).popstage; a.setViewOption('overlay', false); });
+  // 3Dビューに重なる自動揺れの帯(ui/simpleMode.ts)は基準画像に入れない
+  await page.locator('#swingChip').evaluate(e => { e.style.visibility = 'hidden'; });
   await page.waitForTimeout(300);
   await expect(page.locator('#stage')).toHaveScreenshot('stage-sample.png');
 });

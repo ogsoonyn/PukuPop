@@ -447,3 +447,139 @@ html.mobile.ui-hidden #viewBar { opacity: .75; }
 #panelToggle:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
 html.panel-closed body > main > aside { display: none; }
 html.mobile #panelToggleWrap, html.ui-hidden #panelToggleWrap { display: none; }
+
+/*
+ * シンプル表示とPro表示(ui/simpleMode.ts)。html.simple のとき data-pro を隠し、そうでないとき data-simple を隠す。
+ * 説明の文は置かず、並び・色・絵で分かるようにする(作るツールはピンク、動かすツールは青)
+ */
+html:not(.simple) [data-simple] { display: none !important; }
+html.simple [data-pro] { display: none !important; }
+html { --simple-make: oklch(68% .19 350); --simple-move: oklch(62% .16 250); }
+
+/* 左のツールバー: 塗る・消す・膨らみ | 動かす・回す だけを、大きく出す(出すツール・並び・色分けは actions.ts が SIMPLE_TOOLS から付ける) */
+html.simple #toolNav > *:not(.tool[data-simple-tool]):not(.divider[data-after="0"]):not(.simple-act) { display: none !important; }
+/* 設定で隠したツールも、シンプル表示では出す(5つしか無いため) */
+html.simple #toolNav > .tool[data-simple-tool].nav-off { display: flex !important; }
+html.simple #toolNav > .tool { order: var(--simple-order); }
+html.simple #toolNav > .divider { order: 5; }
+/* 視点のリセット(押すとその場で効く操作なので、ツールと違って枠だけにする) */
+html.simple #toolNav > .simple-act { order: 9; width: 4.5rem; height: 3.5rem; margin-top: .5rem; padding: 4px 0; color: var(--simple-move); background: transparent; border: 1px dashed color-mix(in oklab, var(--simple-move) 55%, transparent); }
+html.simple #toolNav > .simple-act .nav-ico { display: block !important; width: 1.5rem; height: 1.5rem; }
+html.simple #toolNav > .simple-act .nav-label { font-size: .75rem; font-weight: 600; }
+html.simple #toolNav { gap: .375rem; }
+html.simple #toolNav > .tool { width: 4.5rem; height: 4.25rem; padding: 4px 0; }
+html.simple #toolNav > .tool .nav-ico { display: block !important; width: 1.75rem; height: 1.75rem; }
+html.simple #toolNav > .tool .nav-label { font-size: .8125rem; font-weight: 600; }
+html.simple #toolNav > .tool .tool-key { display: none; }
+html.simple #toolNav > .tool[data-simple-tool="make"] { color: var(--simple-make); }
+html.simple #toolNav > .tool[data-simple-tool="move"] { color: var(--simple-move); }
+html.simple #toolNav > .tool[data-simple-tool="make"][aria-pressed="true"] { background: var(--simple-make); color: #fff; }
+html.simple #toolNav > .tool[data-simple-tool="move"][aria-pressed="true"] { background: var(--simple-move); color: #fff; }
+
+/* スマホの下のバーも同じ色分け */
+.m-tool-sep { align-self: center; justify-self: center; width: 1px; height: 60%; background: var(--color-base-300); }
+html.mobile.simple #mTools { grid-template-columns: repeat(3, minmax(0, 1fr)) 1px repeat(2, minmax(0, 1fr)); grid-auto-flow: row; }
+html.simple #mTools .m-tool[data-simple-tool="make"] { color: var(--simple-make); opacity: 1; }
+html.simple #mTools .m-tool[data-simple-tool="move"] { color: var(--simple-move); opacity: 1; }
+html.simple #mTools .m-tool[data-simple-tool="make"][aria-pressed="true"] svg { background: var(--simple-make); color: #fff; }
+html.simple #mTools .m-tool[data-simple-tool="move"][aria-pressed="true"] svg { background: var(--simple-move); color: #fff; }
+/* シンプル表示のスマホでは、シートのタブと一番上の操作を出さない(中身は「揺れ」と、塗るツールの間はブラシの設定。ui/mobile.ts) */
+html.mobile.simple #mNav, html.mobile.simple .m-tabs { display: none !important; }
+html.mobile.simple #mPanes { display: flex; flex-direction: column; gap: 1rem; }
+html.mobile.simple .m-pane[data-mpane="tool"] { order: -1; }
+.m-open svg { width: 1.5rem; height: 1.5rem; }
+
+/* 表示の切り替え(シンプル | Pro) */
+.ui-mode { display: inline-flex; padding: 2px; border-radius: 999px; background: var(--color-base-200); }
+.ui-mode button { padding: 0 10px; border-radius: 999px; font-size: .75rem; line-height: 1.25rem; opacity: .65; cursor: pointer; }
+.ui-mode button[aria-pressed="true"] { background: var(--color-base-100); opacity: 1; font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / .15); }
+
+/* 塗った所の表示(目) */
+.simple-eye[aria-pressed="false"] { opacity: .6; }
+html.mobile #mPanes #simpleEye { display: block; }
+
+/* 画像が無いとき: 写真を開く・サンプルを大きく */
+.empty-start { position: absolute; inset: 0; display: grid; place-items: center; z-index: 1; background: var(--color-base-200); }
+.empty-start[hidden] { display: none; }
+.empty-box { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 2.5rem 3rem; border: 3px dashed color-mix(in oklab, var(--color-base-content) 25%, transparent); border-radius: 1.5rem; }
+.empty-ico { width: 5rem; height: 5rem; opacity: .35; }
+
+/* 3Dビューの左上の自動揺れの帯 */
+.swing-chip { position: absolute; top: .5rem; left: .5rem; z-index: 4; display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: 999px; background: color-mix(in oklab, var(--color-base-100) 88%, transparent); box-shadow: 0 1px 4px rgb(0 0 0 / .2); font-size: .8125rem; }
+.swing-chip[hidden] { display: none; }
+html.ui-hidden .swing-chip { display: none; }
+.chip-label { display: flex; align-items: center; gap: .375rem; padding: 2px 10px 2px 6px; border-radius: 999px; cursor: pointer; font-weight: 600; }
+.chip-label:hover { background: var(--color-base-200); }
+.chip-wave { width: 1.25rem; height: 1.25rem; color: var(--simple-move); animation: chip-wave 1.6s ease-in-out infinite; }
+.swing-chip.off .chip-wave { animation: none; opacity: .4; }
+.swing-chip.still .chip-wave { animation: none; }
+.swing-chip.off .chip-label span { opacity: .55; }
+.chip-toggle { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 999px; cursor: pointer; background: var(--color-base-200); }
+.chip-toggle svg { width: 1rem; height: 1rem; }
+.swing-chip.off .chip-toggle { background: var(--simple-move); color: #fff; }
+@keyframes chip-wave { 0%, 100% { transform: translateX(-1.5px); } 50% { transform: translateX(1.5px); } }
+
+/* 揺れの設定を出したときに光らせる */
+.flash { animation: flash 1.2s ease-out; }
+@keyframes flash { 0%, 30% { box-shadow: 0 0 0 3px var(--simple-move); } 100% { box-shadow: 0 0 0 3px transparent; } }
+
+/* シンプル表示の右パネル「揺れ」 */
+.simple-panel { display: flex; flex-direction: column; gap: .875rem; padding: .75rem; border-radius: .5rem; }
+.simple-title { display: flex; align-items: center; gap: .5rem; font-size: 1rem; font-weight: 700; }
+.simple-title svg, .simple-row-name svg { width: 1.25rem; height: 1.25rem; color: var(--simple-move); }
+.simple-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; cursor: pointer; }
+.simple-row-name { display: flex; align-items: center; gap: .375rem; font-weight: 600; }
+.simple-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .375rem; }
+html.mobile .simple-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.simple-tile { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px; border-radius: .5rem; border: 2px solid transparent; background: var(--color-base-200); font-size: .6875rem; line-height: 1.2; cursor: pointer; }
+.simple-tile[aria-checked="true"] { border-color: var(--simple-move); background: color-mix(in oklab, var(--simple-move) 14%, var(--color-base-100)); font-weight: 700; }
+.simple-tile:disabled { opacity: .4; cursor: default; }
+.simple-tile svg { width: 2.75rem; height: 2.25rem; overflow: visible; }
+.simple-tile .sb-fill { fill: oklch(80% .12 350); }
+.simple-tile .sb-eye { fill: #3a2a33; }
+.simple-tile .sb-shadow { fill: rgb(0 0 0 / .12); }
+.simple-tile .sb-body { transform-origin: 22px 31px; transform-box: view-box; }
+.simple-tile[aria-checked="true"] .sb-body, .simple-tile:hover .sb-body { animation-play-state: running; }
+.simple-tile .sb-body { animation-duration: 1.2s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; animation-play-state: paused; }
+.sm-jiggle .sb-body { animation-name: sm-jiggle; animation-duration: .5s; }
+.sm-jump .sb-body { animation-name: sm-jump; animation-duration: 1.4s; }
+.sm-bounce .sb-body { animation-name: sm-bounce; animation-duration: .7s; }
+.sm-piston .sb-body { animation-name: sm-piston; }
+.sm-shiver .sb-body { animation-name: sm-shiver; animation-duration: .15s; }
+.sm-float .sb-body { animation-name: sm-float; animation-duration: 2.4s; }
+.sm-sway .sb-body { animation-name: sm-sway; animation-duration: 2s; }
+.sm-shake .sb-body { animation-name: sm-sway; animation-duration: .6s; }
+.sm-circle .sb-body { animation-name: sm-circle; animation-duration: 1.6s; animation-timing-function: linear; }
+.sm-heartbeat .sb-body { animation-name: sm-heartbeat; animation-duration: 1s; }
+.sm-charge2 .sb-body { animation-name: sm-charge; animation-duration: 1.6s; }
+.sm-swell .sb-body { animation-name: sm-swell; animation-duration: 2s; }
+.sm-stretch .sb-body { animation-name: sm-stretch; animation-duration: 1.8s; }
+.sm-puff .sb-body { animation-name: sm-puff; animation-duration: 1.2s; }
+.sm-pulse .sb-body { animation-name: sm-heartbeat; animation-duration: .8s; }
+@keyframes sm-jiggle { 0%, 100% { transform: scale(1, 1); } 25% { transform: scale(1.06, .92); } 75% { transform: scale(.95, 1.07); } }
+@keyframes sm-jump { 0%, 100% { transform: translateY(0) scale(1.1, .88); } 15% { transform: translateY(0) scale(1); } 45% { transform: translateY(-8px); } 75% { transform: translateY(0) scale(1.12, .85); } 88% { transform: scale(.96, 1.05); } }
+@keyframes sm-bounce { 0%, 100% { transform: translateY(0) scale(1.05, .94); } 50% { transform: translateY(-4px) scale(.97, 1.03); } }
+@keyframes sm-piston { 0%, 100% { transform: translateY(0) scale(1, 1); } 30% { transform: translateY(-5px) scale(1.05, .9); } 60% { transform: translateY(-2px) scale(.96, 1.08); } }
+@keyframes sm-shiver { 0%, 100% { transform: translateX(-.8px); } 50% { transform: translateX(.8px); } }
+@keyframes sm-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes sm-sway { 0%, 100% { transform: skewX(-8deg); } 50% { transform: skewX(8deg); } }
+@keyframes sm-circle { 0% { transform: translate(2px, 0); } 25% { transform: translate(0, -2px); } 50% { transform: translate(-2px, 0); } 75% { transform: translate(0, 2px); } 100% { transform: translate(2px, 0); } }
+@keyframes sm-heartbeat { 0%, 40%, 100% { transform: scale(1); } 10% { transform: scale(1.12); } 25% { transform: scale(1.06); } }
+@keyframes sm-charge { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06, .8); } 62% { transform: scale(.9, 1.2); } 78% { transform: scale(1.05, .95); } }
+@keyframes sm-swell { 0%, 100% { transform: scale(1); } 70% { transform: scale(1.18); } 78% { transform: scale(.95); } }
+@keyframes sm-stretch { 0%, 100% { transform: scale(1, 1); } 55% { transform: scale(.85, 1.3); } 70% { transform: scale(1.1, .85); } 85% { transform: scale(.97, 1.05); } }
+@keyframes sm-puff { 0%, 100% { transform: translateY(0) scale(1); } 25% { transform: translateY(-3px) scale(1.12, 1); } 50% { transform: translateY(0) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .simple-tile .sb-body, .chip-wave { animation: none !important; } }
+.simple-slider { display: grid; grid-template-columns: 1.5rem 1fr 1.75rem; align-items: center; gap: .5rem; }
+.simple-slider svg { width: 1.125rem; height: 1.125rem; opacity: .7; justify-self: center; }
+.simple-slider svg.big { width: 1.625rem; height: 1.625rem; }
+html.mobile #mPanes .simple-panel { padding: 0; }
+html.mobile.simple #mFine { display: none !important; }
+/* 画像が無い間(シンプル表示だけ。html.no-doc)は、使えない部品を出さない */
+html.no-doc #docTabs, html.no-doc #simplePanel, html.no-doc #mOrbit, html.no-doc #mSheet { visibility: hidden; }
+/* 空の画面の上にも、ドロップの枠と読み込み中を出す */
+html.no-doc #dropHint, html.no-doc #busy { z-index: 2; }
+/* 埋め込みモードでは表示の切り替えを使わない */
+html.embed #uiMode, html.embed #uiMode + .quick-sep { display: none !important; }
+/* 低い画面でも「揺れ」を最後まで出す */
+#sidePanel > .simple-panel { overflow-y: auto; min-height: 0; flex: 1 1 auto; }

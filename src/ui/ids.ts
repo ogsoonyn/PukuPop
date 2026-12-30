@@ -5,7 +5,10 @@
  */
 export const UI_IDS = {
   // スマホの上のバー
-  mTop: 'header', mBack: 'button', mTitle: 'button', mPlay: 'button', mAuto: 'button',
+  mTop: 'header', mBack: 'button', mOpen: 'button', mTitle: 'button', mPlay: 'button', mAuto: 'button',
+  // シンプル表示(ui/simpleMode.ts)。右パネルの「揺れ」・3Dビューの自動揺れの帯・画像が無いときの案内・塗った所の表示
+  simplePanel: 'section', sAuto: 'input', sPresets: 'div', sPop: 'input', sStr: 'input', sSpeed: 'input',
+  swingChip: 'div', chipLabel: 'button', chipName: 'span', chipToggle: 'button', emptyStart: 'div', simpleEye: 'div', uiMode: 'div',
   // メニューバー・ツールオプション(embedBack は埋め込みモードの戻るボタン。ui/embedSession.ts)
   embedBack: 'button', docTabs: 'div', toolMenu: 'ul',
   brushSize: 'input', brushSizeO: 'output', brushStrength: 'input', brushStrengthO: 'output',

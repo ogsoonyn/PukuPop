@@ -10,6 +10,11 @@ import { popSliderRange, popToSlider, sliderToPop } from './popSlider';
 import { createHelp } from './help';
 import { isComposingKey } from './dom';
 
+/** シンプル表示の速さのスライダー: 値 v のときの周期は (SPEED_SUM - v) / 10 秒(周期のスライダーの 3〜100 を左右に返す) */
+const SPEED_SUM = 103;
+/** シンプル表示の揺れ方のタイルの絵(ぷるんとした塊。動きは style.css の .sm-<揺らし方>) */
+const SIMPLE_BLOB = '<svg viewBox="0 0 44 36" aria-hidden="true"><ellipse cx="22" cy="33" rx="14" ry="2.5" class="sb-shadow"/><g class="sb-body"><path d="M8 31c0-12 6-20 14-20s14 8 14 20z" class="sb-fill"/><circle cx="18" cy="22" r="1.6" class="sb-eye"/><circle cx="26" cy="22" r="1.6" class="sb-eye"/></g></svg>';
+
 type Target = 'layer' | 'doc' | 'project';
 /** レイヤーへの変更は、選んでいるレイヤーごとに作る(揺れの設定など、変えた項目のほかはそのレイヤーの値を残すため) */
 type LayerPatch = (l: Layer) => Partial<Layer>;
@@ -282,6 +287,28 @@ export function bindPanels(app: App): { refresh: () => void } {
   });
   bindRange(ui.pPeriod, ui.pPeriodO, { target: 'project', keys: ['autoSwing'], label: '自動揺らしの周期', toPatch: v => ({ autoSwing: { ...app.project.autoSwing, period: v / 10 } }), fmt: v => `${(v / 10).toFixed(1)}秒` });
   bindRange(ui.pAutoStr, ui.pAutoStrO, { target: 'project', keys: ['autoSwing'], label: '自動揺らしの強さ', toPatch: v => ({ autoSwing: { ...app.project.autoSwing, strength: v / 100 } }), fmt: pct });
+  /* ---------- シンプル表示の「揺れ」(Pro の右パネルと同じ値を変える。ui/simpleMode.ts) ---------- */
+
+  ui.sAuto.addEventListener('change', () => app.setAutoSwing(ui.sAuto.checked));
+  // 揺れ方は、動く絵のタイルで選ぶ(絵の動きは揺らし方ごと。style.css の .sm-<揺らし方>)
+  ui.sPresets.replaceChildren(...PRESET_ORDER.map(k => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = `simple-tile sm-${PRESETS[k].motion}`; b.dataset.preset = k;
+    b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false');
+    b.innerHTML = SIMPLE_BLOB;
+    b.append(Object.assign(document.createElement('span'), { textContent: PRESETS[k].label }));
+    b.addEventListener('click', () => app.setPreset(k));
+    return b;
+  }));
+  bindLive(ui.sPop, {
+    begin: () => ({ snap: snapshot('layer', ['pop']), start: popStart(), max: popSliderMax() }),
+    input: (v, b) => applyPops(b.start, sliderToPop(+v, b.max)),
+    commit: b => record('layer', 'ポップ量', b.snap, snapshot('layer', ['pop'])),
+  });
+  bindRange(ui.sStr, null, { target: 'project', keys: ['autoSwing'], label: '自動揺らしの強さ', toPatch: v => ({ autoSwing: { ...app.project.autoSwing, strength: v / 100 } }) });
+  // 速さは周期の逆向き(右ほど周期が短い)。目盛りは周期のスライダー(3〜100 で 0.3〜10 秒)を左右に返したもの
+  bindRange(ui.sSpeed, null, { target: 'project', keys: ['autoSwing'], label: '自動揺らしの周期', toPatch: v => ({ autoSwing: { ...app.project.autoSwing, period: (SPEED_SUM - v) / 10 } }) });
+
   ui.pBgTransparent.addEventListener('change', () => app.setBackgroundTransparent(ui.pBgTransparent.checked));
   bindLive(ui.pBgColor, {
     begin: () => snapshot('project', ['background']),
@@ -657,6 +684,22 @@ export function bindPanels(app: App): { refresh: () => void } {
     ui.pBgTransparent.checked = p.background === null;
     ui.pBgColor.value = p.background ?? app.bgColor;
     ui.pAuto.checked = p.autoSwing.enabled;
+    // シンプル表示の「揺れ」
+    ui.sAuto.checked = p.autoSwing.enabled;
+    for (const el of [ui.sAuto, ui.sPop, ui.sStr, ui.sSpeed]) el.disabled = disabled;
+    if (app.previewingInflate) ui.sPop.disabled = true;
+    for (const b of ui.sPresets.querySelectorAll<HTMLButtonElement>('[data-preset]')) {
+      b.disabled = disabled;
+      const on = !!l && app.selectedLayers.every(x => x.physics.preset === b.dataset.preset);
+      if (b.getAttribute('aria-checked') !== String(on)) b.setAttribute('aria-checked', String(on));
+    }
+    if (l) {
+      const max = popSliderMax();
+      ui.sPop.max = String(popSliderRange(max));
+      setRange(ui.sPop, null, popToSlider(Math.max(...app.selectedLayers.map(x => x.pop)), max));
+    }
+    setRange(ui.sStr, null, Math.round(p.autoSwing.strength * 100));
+    setRange(ui.sSpeed, null, SPEED_SUM - Math.round(p.autoSwing.period * 10));
     setRange(ui.pPeriod, ui.pPeriodO, Math.round(p.autoSwing.period * 10), `${p.autoSwing.period.toFixed(1)}秒`);
     setRange(ui.pAutoStr, ui.pAutoStrO, Math.round(p.autoSwing.strength * 100), pct(p.autoSwing.strength * 100));
     for (const [el, key] of viewToggles) el.checked = app.view[key];
