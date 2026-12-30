@@ -89,6 +89,15 @@ test('シンプル表示: 揺れの帯と右パネルの「揺れ」で、揺れ
   await expect(page.locator('#simplePanel')).toHaveClass(/flash/);
 });
 
+test('シンプル表示: 「…」メニューから視点をリセットできる(向き・位置・拡大をまとめて戻す)', async ({ page }) => {
+  await bootSimple(page);
+  await openSample(page);
+  await page.evaluate(() => { const a = (window as any).popstage; a.project.camera = { ...a.project.camera, yaw: 0.5, pitch: 0.3, roll: 0.2, zoom: 1.5, target: { x: 0.2, y: 0.1, z: 0 } }; });
+  await page.locator('#menubar .dropdown[data-simple] [role="button"]').click();
+  await page.locator('#menubar .dropdown[data-simple] [data-cmd="resetView"]').click();
+  await expect.poll(() => page.evaluate(() => { const c = (window as any).popstage.project.camera; return [c.yaw, c.pitch, c.roll, c.zoom, c.target.x, c.target.y]; })).toEqual([0, 0, 0, 1, 0, 0]);
+});
+
 test('シンプル表示とPro表示を切り替えられ、Pro だけのツールはシンプル表示では動かすに戻る', async ({ page }) => {
   await bootSimple(page);
   await openSample(page);
@@ -140,5 +149,10 @@ test.describe('スマホ', () => {
     await expect(page.locator('#mPanes #simpleEye')).toBeVisible();
     await page.locator('#mTools [data-mtool="pan"]').click();
     await expect(page.locator('#mPanes [data-mpane="tool"]')).toBeHidden();
+    // 上の「…」メニューから視点をリセットできる
+    await page.evaluate(() => { const a = (window as any).popstage; a.project.camera = { ...a.project.camera, yaw: 0.5, roll: 0.2, zoom: 1.5 }; });
+    await page.locator('#mTop .dropdown [role="button"]').click();
+    await page.locator('#mTop [data-cmd="resetView"]').click();
+    await expect.poll(() => page.evaluate(() => { const c = (window as any).popstage.project.camera; return [c.yaw, c.roll, c.zoom]; })).toEqual([0, 0, 1]);
   });
 });

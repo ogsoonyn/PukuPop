@@ -121,7 +121,7 @@ function defineActions(app: App, d: ActionDeps) {
       label: '編集表示クリア', keys: ['C'], run: () => app.clearEditView(), duringPreview: true, helpLabel: '表示クリア',
       desc: '見栄えを確かめるため、編集用の表示をまとめて切る(ウェイトの重ね表示・画像を薄く・ポップを一時OFF・揺れを一時停止・グリッド)。押すたびに切るだけで、元には戻さない',
     },
-    resetView: { label: '視点リセット(正面)', helpLabel: '視点を正面に戻す', keys: ['Home'], run: () => app.resetView(), duringPreview: true, desc: '向き・ズーム・位置をすべて正面の初めの視点に戻す' },
+    resetView: { label: '視点リセット(正面)', helpLabel: '視点を正面に戻す', keys: ['Home'], run: () => app.resetView(), enabled: () => !!app.doc, duringPreview: true, desc: '向き・ズーム・位置をすべて正面の初めの視点に戻す' },
     togglePanel: {
       label: '右パネル', helpLabel: '右パネルを開く・閉じる', keys: ['Shift+P'], desc: '右のパネル(レイヤー・アニメーション・画像と表示)を閉じて3Dビューを広げる。3Dビューの右上のボタンでも開閉できる',
       run: () => app.setPanelClosed(!app.panelClosed), duringPreview: true,
