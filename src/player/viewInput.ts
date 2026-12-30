@@ -7,7 +7,7 @@
  *   ただのホイールは preventDefault せず、埋め込み先のスクロールに任せる。傾き(ロール)は入れない。
  * 左で平行移動・右で回すのは、編集アプリの「UIを隠す」の間の操作(ui/input.ts)と同じ。
  * 回す感度・向き・上下の範囲・ズームの範囲・平行移動の量も編集アプリと同じ(model/project.ts の orbitCamera・panBy・VIEW_LIMITS)。
- * 視点を動かした勢いで揺れるのは、刻みごとに視点を物理へ入れる処理(playback/frame.ts の feedView)が受け持つ。
+ * 視点を動かした勢いで揺れるのは、刻みごとに視点を物理へ入れる処理(playback/frame.ts の ViewFeed.feed)が受け持つ。
  */
 import { clampViewZoom, orbitCamera, panBy, type CameraState, type Vec3 } from '../model/project';
 

@@ -452,3 +452,46 @@ test('結合: 離れた3枚を選んでもまとめて1手で戻り、やり直�
   await app(page, a => a.applyFavorite(a.project.favorites[0].id));
   expect(await app(page, a => a.doc.layers[0].pop)).toBe(236);
 });
+
+test('重ねたレイヤーの揺れは足さず、平均にする(同じ揺れの5枚を重ねても1枚と同じ所に描く)', async ({ page }) => {
+  await boot(page);
+  // どのレイヤーも全面をウェイト最大で塗り(1枚だけの所はウェイト × ずれのままなので、ぼかした縁で比べないため)、
+  // 高さの差で見え方が変わらないようポップ量は 0 にする。揺れは物理を止めたまま、決めた値を入れる
+  const setup = (count: number, swing: number) => app(page, `a => {
+    const doc = a.doc;
+    while (doc.layers.length < 5) a.addLayer();
+    doc.layers.forEach((l, i) => {
+      l.weights.data.fill(255);
+      l.pop = 0; l.blend = 'add'; l.visible = i < ${count}; l.physics.enabled = true;
+      const s = a.world.state(l.id); s.s = { x: ${swing}, y: 0, z: 0 }; s.v = { x: 0, y: 0, z: 0 };
+    });
+    a.stage.setLayers(doc.layers);
+    a.setViewOption('overlay', false);
+  }` as unknown as (a: any) => void);
+  const shot = async () => {
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    // Node の型は入れていないので、Buffer の base64 化だけ型を付ける
+    return (await page.locator('#view').screenshot() as unknown as { toString(enc: 'base64'): string }).toString('base64');
+  };
+  /** 2枚の画像で色が大きく違う画素の割合 */
+  const diff = (a: string, b: string) => page.evaluate(async ([a, b]) => {
+    const px = async (s: string) => {
+      const img = new Image(); img.src = `data:image/png;base64,${s}`; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d')!; g.drawImage(img, 0, 0); return g.getImageData(0, 0, c.width, c.height).data;
+    };
+    const [p, q] = [await px(a), await px(b)];
+    let n = 0;
+    for (let i = 0; i < p.length; i += 4) if (Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]) > 60) n++;
+    return n / (p.length / 4);
+  }, [a, b]);
+  await setup(1, 0);
+  const still = await shot();
+  await setup(1, 0.08);
+  const one = await shot();
+  await setup(5, 0.08);
+  const five = await shot();
+  // 揺れで絵が動いていること(この確かめが意味を持つこと)と、5枚でも1枚と同じ所に描くこと
+  expect(await diff(still, one)).toBeGreaterThan(0.01);
+  expect(await diff(one, five)).toBeLessThan(0.002);
+});
