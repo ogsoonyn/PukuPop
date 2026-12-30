@@ -478,7 +478,10 @@ html.simple #toolNav > .tool[data-simple-tool="move"][aria-pressed="true"] { bac
 
 /* スマホの下のバーも同じ色分け */
 .m-tool-sep { align-self: center; justify-self: center; width: 1px; height: 60%; background: var(--color-base-300); }
-html.mobile.simple #mTools { grid-template-columns: repeat(3, minmax(0, 1fr)) 1px repeat(2, minmax(0, 1fr)); grid-auto-flow: row; }
+html.mobile.simple #mTools { grid-template-columns: repeat(3, minmax(0, 1fr)) 1px repeat(3, minmax(0, 1fr)); grid-auto-flow: row; }
+/* 視点のリセットは押すとその場で効く操作なので、ツールと違って選んだ状態にしない */
+html.simple #mTools .m-reset { color: var(--simple-move); opacity: 1; }
+html.simple #mTools .m-reset:disabled { opacity: .35; }
 html.simple #mTools .m-tool[data-simple-tool="make"] { color: var(--simple-make); opacity: 1; }
 html.simple #mTools .m-tool[data-simple-tool="move"] { color: var(--simple-move); opacity: 1; }
 html.simple #mTools .m-tool[data-simple-tool="make"][aria-pressed="true"] svg { background: var(--simple-make); color: #fff; }
