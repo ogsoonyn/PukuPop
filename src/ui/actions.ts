@@ -442,6 +442,16 @@ export function bindActions(app: App, deps: ActionDeps): void {
     navItems.push(divider(gi));
   });
   for (const g of NAV_ACTIONS) navItems.push(actionGroup(g));
+  // シンプル表示だけ: ツールの下に視点のリセット(向き・位置・拡大をまとめて戻す)。Pro では「表示」のまとまりの「正面」と同じ。
+  // 並びは style.css の order でツールの下にする。DOM では最後に置く(設定で操作を隠したときの区切りの処理(settingsDialog.ts)に紛れないように)
+  {
+    const b = navButton(TOOL_BTN.replace('tool ', 'simple-act '), 'resetView', 'リセット');
+    b.dataset.cmd = 'resetView';
+    b.dataset.simple = '';
+    b.setAttribute('aria-label', '視点をリセット');
+    b.querySelector('.tool-key')!.remove();
+    navItems.push(b);
+  }
   ui.toolNav.replaceChildren(...navItems);
 
   /*

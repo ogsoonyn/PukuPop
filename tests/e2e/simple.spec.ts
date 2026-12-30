@@ -31,6 +31,8 @@ test('シンプル表示: 画像が無いときは写真を開く・サンプル
   await expect(page.locator('#emptyStart [data-cmd="open"]')).toBeVisible();
   // メニューバーは隠れ、「…」が出る
   await expect(page.locator('#menubar .dropdown[data-pro]').first()).toBeHidden();
+  // 画像が無い間は、視点のリセットは押せない
+  await expect(page.locator('#toolNav .simple-act[data-cmd="resetView"]')).toBeDisabled();
   const tools = page.locator('#toolNav > .tool:visible');
   await expect(tools).toHaveCount(5);
   expect(await tools.evaluateAll(els => els.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map(e => e.querySelector('.nav-label')!.textContent))).toEqual(['塗る', '消す', '膨らみ', '動かす', '回す']);
@@ -89,12 +91,13 @@ test('シンプル表示: 揺れの帯と右パネルの「揺れ」で、揺れ
   await expect(page.locator('#simplePanel')).toHaveClass(/flash/);
 });
 
-test('シンプル表示: 「…」メニューから視点をリセットできる(向き・位置・拡大をまとめて戻す)', async ({ page }) => {
+test('シンプル表示: 左のツールバーのリセットで視点を戻せる(向き・位置・拡大をまとめて戻す)', async ({ page }) => {
   await bootSimple(page);
   await openSample(page);
   await page.evaluate(() => { const a = (window as any).popstage; a.project.camera = { ...a.project.camera, yaw: 0.5, pitch: 0.3, roll: 0.2, zoom: 1.5, target: { x: 0.2, y: 0.1, z: 0 } }; });
-  await page.locator('#menubar .dropdown[data-simple] [role="button"]').click();
-  await page.locator('#menubar .dropdown[data-simple] [data-cmd="resetView"]').click();
+  // PC は左のツールバーのツールの下に置き、「…」メニューには置かない
+  await expect(page.locator('#menubar [data-cmd="resetView"]:not(.dropdown[data-pro] *)')).toHaveCount(0);
+  await page.locator('#toolNav .simple-act[data-cmd="resetView"]').click();
   await expect.poll(() => page.evaluate(() => { const c = (window as any).popstage.project.camera; return [c.yaw, c.pitch, c.roll, c.zoom, c.target.x, c.target.y]; })).toEqual([0, 0, 0, 1, 0, 0]);
 });
 
@@ -105,6 +108,7 @@ test('シンプル表示とPro表示を切り替えられ、Pro だけのツー�
   expect((await app(page)).simple).toBe(false);
   await expect(page.locator('#menubar .dropdown[data-pro]').first()).toBeVisible();
   await expect(page.locator('#simplePanel')).toBeHidden();
+  await expect(page.locator('#toolNav .simple-act')).toBeHidden();
   await expect(page.locator('#toolNav .tool[data-tool="brush"] .nav-label')).toHaveText('ブラシ');
   // 帯は Pro 表示でも出る
   await expect(page.locator('#swingChip')).toBeVisible();
