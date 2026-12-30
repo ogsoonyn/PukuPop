@@ -182,7 +182,7 @@ export function bindKeyPath(app: App): void {
 
   function update(): void {
     if (!visible()) {
-      if (last !== 'off') { host.hidden = true; svg.replaceChildren(); app.stage.setGhosts(null); last = 'off'; }
+      if (last !== 'off') { host.hidden = true; reuse.begin(); reuse.end(); app.stage.setGhosts(null); last = 'off'; }
       return;
     }
     const m = app.stage.mainView(), c = app.project.camera, d = app.doc!;
@@ -201,22 +201,50 @@ export function bindKeyPath(app: App): void {
 
   const line = (pts: readonly Pt[]) => pts.map(p => `${fmt(p.x)},${fmt(p.y)}`).join(' ');
 
+  /**
+   * 描き直すとき、前に作った要素を作った順に使い回す(視点を動かしている間は毎フレーム描き直すので、要素を作り直すと
+   * スタイルの計算が重く、コマが落ちて揺れがカクつく)。同じ並びで同じ種類の要素が要る間は、属性と文字だけを書き換える。
+   * 並びが変わった所から後ろは消して作り直す
+   */
+  const reuse = (() => {
+    let pool: SVGElement[] = [], next: SVGElement[] = [], at = 0, fresh = false;
+    return {
+      begin() { at = 0; fresh = false; next = []; },
+      take(tag: string, parent: Element): SVGElement | null {
+        const e = fresh ? undefined : pool[at];
+        if (e && e.tagName === tag && e.parentNode === parent) { at++; next.push(e); return e; }
+        if (!fresh) { for (let i = at; i < pool.length; i++) pool[i].remove(); fresh = true; }
+        return null;
+      },
+      made(e: SVGElement) { next.push(e); },
+      end() { if (!fresh) for (let i = at; i < pool.length; i++) pool[i].remove(); pool = next; },
+    };
+  })();
+  const mk = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, parent: Element): SVGElementTagNameMap[K] => {
+    const e = reuse.take(tag, parent) as SVGElementTagNameMap[K] | null;
+    if (!e) { const n = el(tag, attrs, parent); reuse.made(n); return n; }
+    for (const name of e.getAttributeNames()) if (!(name in attrs)) e.removeAttribute(name);
+    for (const [k, v] of Object.entries(attrs)) if (e.getAttribute(k) !== String(v)) e.setAttribute(k, String(v));
+    return e;
+  };
+  const txt = (e: Element, t: string) => { if (e.textContent !== t) e.textContent = t; };
+
   function draw(sh: Shape): void {
     const stage = app.stage, cam = app.project.camera, n = sh.centers.length;
     const toScreen = (w: World | null) => (w ? stage.toMainScreen(w) : null);
     const current = app.keyDraft.findIndex(k => sameView(k.view, cam));
     const strong = hover >= 0 ? hover : current;
     stage.setGhosts(app.keyOverlay.ghost ? sh.rigs : null, strong);
-    svg.replaceChildren();
-    if (!app.keyOverlay.path) return;
-    const frames = el('g', { class: 'kp-frames' }, svg), paths = el('g', { class: 'kp-paths' }, svg);
-    const labels = el('g', { class: 'kp-labels' }, svg), marks = el('g', { class: 'kp-marks' }, svg);
+    reuse.begin();
+    if (!app.keyOverlay.path) { reuse.end(); return; }
+    const frames = mk('g', { class: 'kp-frames' }, svg), paths = mk('g', { class: 'kp-paths' }, svg);
+    const labels = mk('g', { class: 'kp-labels' }, svg), marks = mk('g', { class: 'kp-marks' }, svg);
     // 順番は濃さでも表す(最初が濃く、あとほど薄く)
     const alpha = (i: number) => (n < 2 ? 1 : 1 - (i / (n - 1)) * 0.5);
     // 線・矢じりは、暗い太い線を下に敷いて、画像の明暗どちらの上でも見えるようにする(filter は描き直しが重い)
     const stroke = (tag: 'polygon' | 'polyline', attrs: Record<string, string | number>, parent: Element) => {
-      el(tag, { ...attrs, class: `${attrs.class} kp-halo` }, parent);
-      el(tag, attrs, parent);
+      mk(tag, { ...attrs, class: `${attrs.class} kp-halo` }, parent);
+      mk(tag, attrs, parent);
     };
 
     sh.frames.forEach((f, i) => {
@@ -253,9 +281,9 @@ export function bindKeyPath(app: App): void {
       }
       if (label) {
         placed.push(label);
-        const g = el('g', { class: `kp-sec${back ? ' back' : ''}`, transform: `translate(${fmt(label.x)},${fmt(label.y)})` }, labels);
-        el('rect', { x: -17, y: -8, width: 34, height: 16, rx: 8 }, g);
-        el('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central' }, g).textContent = sec(sh.seconds[i]);
+        const g = mk('g', { class: `kp-sec${back ? ' back' : ''}`, transform: `translate(${fmt(label.x)},${fmt(label.y)})` }, labels);
+        mk('rect', { x: -17, y: -8, width: 34, height: 16, rx: 8 }, g);
+        txt(mk('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central' }, g), sec(sh.seconds[i]));
       }
     });
 
@@ -263,13 +291,14 @@ export function bindKeyPath(app: App): void {
       if (!c) return;
       // 通り方は形で見分ける: なめらかは丸、弾む(そこで急に止まる)はひし形
       const bounce = sh.modes[i] === 'bounce', D = R * 1.3;
-      const g = el('g', { class: `kp-mark${i === strong ? ' strong' : ''}`, 'data-key': i, 'data-mode': sh.modes[i], transform: `translate(${fmt(c.x)},${fmt(c.y)})` }, marks);
-      el('title', {}, g).textContent = `${i + 1}(${bounce ? '弾む' : 'なめらか'}): この視点を見る`;
-      if (bounce) el('polygon', { class: 'kp-shape', points: `0,${-D} ${D},0 0,${D} ${-D},0` }, g);
-      else el('circle', { class: 'kp-shape', r: R }, g);
+      const g = mk('g', { class: `kp-mark${i === strong ? ' strong' : ''}`, 'data-key': i, 'data-mode': sh.modes[i], transform: `translate(${fmt(c.x)},${fmt(c.y)})` }, marks);
+      txt(mk('title', {}, g), `${i + 1}(${bounce ? '弾む' : 'なめらか'}): この視点を見る`);
+      if (bounce) mk('polygon', { class: 'kp-shape', points: `0,${-D} ${D},0 0,${D} ${-D},0` }, g);
+      else mk('circle', { class: 'kp-shape', r: R }, g);
       // 2けたはひし形の縁にかからないよう小さくする
-      el('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', ...(i >= 9 ? { style: 'font-size: 9px' } : {}) }, g).textContent = String(i + 1);
+      txt(mk('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', ...(i >= 9 ? { style: 'font-size: 9px' } : {}) }, g), String(i + 1));
     });
+    reuse.end();
   }
 
   // 描くのは frame(描画の直後)だけにする。ほかの知らせの時点では、カメラの行列が今の視点と合っていないことがある

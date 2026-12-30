@@ -22,7 +22,7 @@ import { applyFavoriteChanges, favoriteChanges } from '../model/favorites';
 import type { CameraState, Document, Project } from '../model/project';
 import { StageSwing } from '../playback/stageSwing';
 import { LoopPlayback } from '../playback/loopPlayback';
-import { advanceSwing, feedView, preparePhysics } from '../playback/frame';
+import { advanceSwing, preparePhysics, ViewFeed } from '../playback/frame';
 import { bindViewInput } from './viewInput';
 import { claimCanvas, isSpent, markSpent } from './context';
 import { PlayerError, abortedError, loadError } from './errors';
@@ -537,7 +537,9 @@ class PlayerImpl {
   }
 
   /** 刻みごとの入力。ループ再生中は記録どおりに、そうでなければ今の視点を物理へ入れる */
-  private step = (): void => { if (!this.loop.step()) feedView(this.world, this.project.camera); };
+  private step = (f: number): void => { if (this.loop.step()) this.viewFeed.reset(); else this.viewFeed.feed(this.world, this.project.camera, f); };
+  /** 視点を物理の刻みへ割り振る(playback/frame.ts。編集アプリと同じ) */
+  private readonly viewFeed = new ViewFeed();
 
   /** 1フレーム(playback/frame.ts の並び)。dt が 0 なら物理は進まず、今の姿を描き直す */
   private frame(dt: number): void {
