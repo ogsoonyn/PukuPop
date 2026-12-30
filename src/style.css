@@ -457,11 +457,15 @@ html.simple [data-pro] { display: none !important; }
 html { --simple-make: oklch(68% .19 350); --simple-move: oklch(62% .16 250); }
 
 /* 左のツールバー: 塗る・消す・膨らみ | 動かす・回す だけを、大きく出す(出すツール・並び・色分けは actions.ts が SIMPLE_TOOLS から付ける) */
-html.simple #toolNav > *:not(.tool[data-simple-tool]):not(.divider[data-after="0"]) { display: none !important; }
+html.simple #toolNav > *:not(.tool[data-simple-tool]):not(.divider[data-after="0"]):not(.simple-act) { display: none !important; }
 /* 設定で隠したツールも、シンプル表示では出す(5つしか無いため) */
 html.simple #toolNav > .tool[data-simple-tool].nav-off { display: flex !important; }
 html.simple #toolNav > .tool { order: var(--simple-order); }
 html.simple #toolNav > .divider { order: 5; }
+/* 視点のリセット(押すとその場で効く操作なので、ツールと違って枠だけにする) */
+html.simple #toolNav > .simple-act { order: 9; width: 4.5rem; height: 3.5rem; margin-top: .5rem; padding: 4px 0; color: var(--simple-move); background: transparent; border: 1px dashed color-mix(in oklab, var(--simple-move) 55%, transparent); }
+html.simple #toolNav > .simple-act .nav-ico { display: block !important; width: 1.5rem; height: 1.5rem; }
+html.simple #toolNav > .simple-act .nav-label { font-size: .75rem; font-weight: 600; }
 html.simple #toolNav { gap: .375rem; }
 html.simple #toolNav > .tool { width: 4.5rem; height: 4.25rem; padding: 4px 0; }
 html.simple #toolNav > .tool .nav-ico { display: block !important; width: 1.75rem; height: 1.75rem; }
