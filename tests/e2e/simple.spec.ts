@@ -140,10 +140,13 @@ test.describe('スマホ', () => {
   const { defaultBrowserType: _, ...pixel } = devices['Pixel 7'];
   test.use({ ...pixel, deviceScaleFactor: 1 });
 
-  test('シンプル表示: 下のバーは5つで、シートはタブなしに揺れ(塗るツールではブラシの設定も)を出す', async ({ page }) => {
+  test('シンプル表示: 下のバーはツール5つとリセットで、シートはタブなしに揺れ(塗るツールではブラシの設定も)を出す', async ({ page }) => {
     await bootSimple(page);
+    // 画像が無い間は、リセットは押せない
+    await expect(page.locator('#mTools [data-cmd="resetView"]')).toBeDisabled();
     await openSample(page);
-    await expect(page.locator('#mTools .m-tool:visible')).toHaveCount(5);
+    await expect(page.locator('#mTools [data-mtool]:visible')).toHaveCount(5);
+    await expect(page.locator('#mTools [data-cmd="resetView"]')).toBeVisible();
     await expect(page.locator('#mSheet .m-tabs')).toBeHidden();
     await page.locator('#mGrip').click();
     await expect(page.locator('#mPanes #simplePanel')).toBeVisible();
@@ -153,10 +156,10 @@ test.describe('スマホ', () => {
     await expect(page.locator('#mPanes #simpleEye')).toBeVisible();
     await page.locator('#mTools [data-mtool="pan"]').click();
     await expect(page.locator('#mPanes [data-mpane="tool"]')).toBeHidden();
-    // 上の「…」メニューから視点をリセットできる
+    // 下のバーの「リセット」で視点を戻せる(上の「…」メニューには置かない)
+    await expect(page.locator('#mTop [data-cmd="resetView"]')).toHaveCount(0);
     await page.evaluate(() => { const a = (window as any).popstage; a.project.camera = { ...a.project.camera, yaw: 0.5, roll: 0.2, zoom: 1.5 }; });
-    await page.locator('#mTop .dropdown [role="button"]').click();
-    await page.locator('#mTop [data-cmd="resetView"]').click();
+    await page.locator('#mTools [data-cmd="resetView"]').click();
     await expect.poll(() => page.evaluate(() => { const c = (window as any).popstage.project.camera; return [c.yaw, c.roll, c.zoom]; })).toEqual([0, 0, 1]);
   });
 });

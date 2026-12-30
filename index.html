@@ -42,8 +42,6 @@
       <li><button data-cmd="export">書き出し…</button></li>
       <li><button data-cmd="sample">サンプルを開く</button></li>
       <li><button data-cmd="toggleUi">全画面表示</button></li>
-      <!-- スマホのシンプル表示には左のツールバーが無いので、視点のリセットはメニューに置く(向き・位置・拡大をまとめて戻す。PC は左のツールバー) -->
-      <li data-simple><button data-cmd="resetView">視点をリセット</button></li>
       <li data-simple><button data-cmd="setPro">Pro 表示にする</button></li>
       <li data-pro><button data-cmd="setSimple">シンプル表示にする</button></li>
       <li><button data-cmd="settings">設定…</button></li>
@@ -530,7 +528,7 @@
 <!-- スマホ: 下のツールバー。見るツール4つと、編集ツールの枠(最後に使った編集ツール。長押しか、選んでいるときにもう一度押すと選ぶ一覧を開く) -->
 <nav id="mTools" class="m-only" aria-label="ツール">
   <!-- data-mtool・data-medit のボタンのアイコンと名前は ui/mobile.ts が ui/tools.ts から入れる -->
-  <!-- シンプル表示: 塗る・消す・膨らみ | 動かす・回す。Pro 表示: つかむ・揺らす・移動・視点・編集ツールの枠 -->
+  <!-- シンプル表示: 塗る・消す・膨らみ | 動かす・回す・リセット(視点)。Pro 表示: つかむ・揺らす・移動・視点・編集ツールの枠 -->
   <button class="m-tool" data-mtool="brush" data-simple></button>
   <button class="m-tool" data-mtool="erase" data-simple></button>
   <button class="m-tool" data-mtool="inflate" data-simple></button>
@@ -539,6 +537,8 @@
   <button class="m-tool" data-mtool="shake" data-pro></button>
   <button class="m-tool" data-mtool="pan"></button>
   <button class="m-tool" data-mtool="view"></button>
+  <!-- シンプル表示だけ: 視点のリセット(向き・位置・拡大をまとめて戻す。PC の左のツールバーの「リセット」と同じ) -->
+  <button class="m-tool m-reset" data-simple data-cmd="resetView" aria-label="視点をリセット"><svg data-sicon="resetView" viewBox="0 0 24 24" aria-hidden="true"></svg><span>リセット</span></button>
   <button id="mEdit" class="m-tool" data-pro aria-haspopup="menu" aria-expanded="false" aria-controls="mEditMenu"></button>
 </nav>
 <div id="mEditMenu" class="m-only" role="menu" aria-label="編集ツール" hidden>
